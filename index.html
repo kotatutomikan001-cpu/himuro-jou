@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>星のきつね（仮）｜風雲！氷室城</title>
+<meta name="description" content="氷室うつろを題材にしたミニゲーム集『風雲！氷室城』。1作目はポリゴン戦闘機でリングをくぐり、敵機と戦う『星のきつね（仮）』です。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="星のきつね（仮）｜風雲！氷室城">
+<meta property="og:description" content="氷室うつろを題材にしたミニゲーム集『風雲！氷室城』。1作目はポリゴン戦闘機でリングをくぐり、敵機と戦う『星のきつね（仮）』です。">
+<meta property="og:url" content="https://kotatutomikan001-cpu.github.io/himuro-jou/">
+<meta property="og:image" content="https://kotatutomikan001-cpu.github.io/himuro-jou/ogp.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
@@ -205,6 +212,97 @@
     #titleScreen .help { margin-top:8px; font-size:13px; line-height:1.45;
       padding:7px 14px; }
     #titleScreen .copyright { bottom:7px; font-size:12.5px; letter-spacing:2px; }
+  }
+  /* ===== ゲーム中・結果画面もタイトル画面に合わせたドット表示 =====
+     HUD、通信、クリア／撃墜画面、ボタンまでDotGothic16を使い、枠は角を
+     階段状に欠いた太枠＋ぼかし無しの硬い影にする。 */
+  html, body, button {
+    font-family:"DotGothic16","Hiragino Maru Gothic ProN","Hiragino Sans",
+      "Noto Sans JP",sans-serif;
+  }
+  #hud { text-shadow:2px 2px 0 #000; }
+  #hud .box {
+    background:rgba(0,10,60,.68); border:3px solid #eaf6ff; border-radius:0;
+    box-shadow:inset 0 0 0 2px #2b6cb0; font-weight:400;
+    clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),
+      calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
+    filter:drop-shadow(4px 4px 0 rgba(0,0,0,.55));
+  }
+  #shieldBar {
+    border:3px solid #eaf6ff; border-radius:0; background:rgba(0,0,20,.72);
+    box-shadow:inset 0 0 0 2px #123a8f;
+    clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),
+      calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px);
+  }
+  #shieldFill {
+    border-radius:0;
+    background:repeating-linear-gradient(90deg,
+      #37e6a0 0 9px, #07351f 9px 11px, #b8ff6e 11px 20px, #07351f 20px 22px);
+  }
+  #shield.low #shieldFill {
+    background:repeating-linear-gradient(90deg,
+      #ff4040 0 9px, #4d0d0d 9px 11px, #ffb84d 11px 20px, #4d0d0d 20px 22px);
+  }
+  .overlay { font-weight:400; }
+  .overlay h1 {
+    font-weight:400; letter-spacing:3px;
+    text-shadow:2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000,
+      0 5px 0 #2b6cb0, 6px 8px 0 rgba(0,0,0,.7);
+  }
+  .overlay .series, .overlay .sub, .overlay .best {
+    font-weight:400; text-shadow:2px 2px 0 #000;
+  }
+  .overlay .result {
+    font-weight:400;
+    text-shadow:2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000,
+      0 4px 0 #b7791f, 5px 7px 0 rgba(0,0,0,.7);
+  }
+  .btn {
+    border:4px solid #000; border-radius:0; color:#4a2c00; font-weight:400;
+    background:linear-gradient(#ffe066 0 50%, #f6ad2d 50% 100%);
+    clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),
+      calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);
+    box-shadow:none; filter:drop-shadow(0 6px 0 #000);
+  }
+  .btn:active { transform:translateY(4px); box-shadow:none;
+    filter:drop-shadow(0 2px 0 #000); }
+  .blink {
+    color:#ff8c1a; font-weight:400; letter-spacing:3px;
+    animation:blink .95s steps(1) infinite; text-shadow:2px 2px 0 #000;
+  }
+  #fireBtn {
+    border:4px solid #fff; border-radius:0; font-weight:400;
+    background:linear-gradient(rgba(255,120,120,.95) 0 50%, rgba(210,40,50,.92) 50% 100%);
+    clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),
+      calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);
+    text-shadow:2px 2px 0 #000; box-shadow:none;
+    filter:drop-shadow(5px 5px 0 rgba(0,0,0,.55));
+  }
+  #fireBtn:active { transform:translateY(3px); }
+  #comm {
+    background:rgba(0,16,52,.86); border:4px solid #74e7ff; border-radius:0;
+    box-shadow:inset 0 0 0 3px #145a82;
+    clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),
+      calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);
+    filter:drop-shadow(6px 6px 0 rgba(0,0,0,.55));
+  }
+  #commIcon {
+    border:3px solid #a0f0ff; border-radius:0; box-shadow:none;
+    image-rendering:pixelated;
+    clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),
+      calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
+  }
+  #commName { font-weight:400; font-size:15px; text-shadow:2px 2px 0 #000; }
+  #commText { font-weight:400; font-size:19px; text-shadow:2px 2px 0 #000; }
+  @media (max-width:600px) {
+    #hud { gap:5px; }
+    #hud .box { padding:5px 7px; }
+    #count, #timer { font-size:16px; letter-spacing:0; white-space:nowrap; }
+    #count .dots { font-size:11px; letter-spacing:1px; }
+    #shield { width:36vw; }
+    #shield .label { font-size:11px; gap:5px; white-space:nowrap; }
+    #commName { font-size:13px; }
+    #commText { font-size:16px; }
   }
 </style>
 </head>
@@ -522,7 +620,7 @@
     c.fillStyle = "rgba(160,240,255,.10)";
     for (var y = 4; y < h; y += 9) c.fillRect(0, y, w, 2);
     c.fillStyle = "rgba(255,255,255,.78)";
-    c.font = "bold 17px sans-serif"; c.textAlign = "right";
+    c.font = "17px DotGothic16, sans-serif"; c.textAlign = "right";
     c.fillText("?", w - 8, 22);
   }
   function commSay(memberId, text, priority) {
@@ -1720,9 +1818,9 @@
     var a = clamp(state.flash / 0.9, 0, 1);
     ctx.save();
     ctx.globalAlpha = a;
-    ctx.font = "bold " + Math.round(H * 0.075) + "px sans-serif";
+    ctx.font = Math.round(H * 0.075) + "px DotGothic16, sans-serif";
     ctx.textAlign = "center";
-    ctx.lineWidth = 6; ctx.strokeStyle = "rgba(10,40,25,0.85)";
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(10,40,25,0.85)";
     var y = H * 0.30 - (1 - a) * 30;
     ctx.strokeText("◎ " + state.flashText, W / 2, y);
     ctx.fillStyle = "#7dff9a";
