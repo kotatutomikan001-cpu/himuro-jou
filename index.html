@@ -88,8 +88,33 @@
     #commName { font-size:12px; }
     #commText { font-size:15px; }
   }
-  .help { margin-top:18px; font-size:14px; line-height:1.9; font-weight:bold;
-    text-shadow:0 2px 6px rgba(0,10,50,.8); }
+  .help { margin-top:18px; font-size:14px; line-height:1.75; font-weight:bold;
+    text-shadow:0 2px 6px rgba(0,10,50,.8); max-width:min(92vw,640px);
+    padding:10px 20px; border:2px solid rgba(255,255,255,.45); border-radius:14px;
+    background:rgba(8,18,52,.45); }
+  .help .helpTitle { color:#ffe066; letter-spacing:4px; margin-bottom:2px; }
+  /* 操作説明は起動した端末に合わせて片方だけ出す（スマホ用／PC用） */
+  #helpTouch, #helpPc { display:none; }
+  body.touch-device #helpTouch { display:block; }
+  body.pc-device #helpPc { display:block; }
+  @media (max-width:600px) {
+    .help { font-size:13px; padding:9px 12px; }
+  }
+  @media (max-height:700px) {
+    .overlay .sub { margin-bottom:12px; }
+    .btn { padding:11px 38px; font-size:20px; }
+    .blink { margin-top:10px; }
+    .help { margin-top:10px; font-size:12.5px; line-height:1.6; padding:8px 14px; }
+  }
+  @media (max-height:520px) {
+    .overlay { padding:10px; }
+    .overlay .series { font-size:13px; margin-bottom:4px; }
+    .overlay h1 { font-size:34px; margin-bottom:2px; }
+    .overlay .sub { font-size:14px; line-height:1.4; margin-bottom:8px; }
+    .btn { padding:8px 30px; font-size:18px; }
+    .blink { margin-top:6px; font-size:12px; }
+    .help { margin-top:8px; font-size:11.5px; line-height:1.5; padding:6px 12px; }
+  }
 </style>
 </head>
 <body>
@@ -118,11 +143,21 @@
   <div class="sub">宇宙空間のリングを10個くぐろう！<br>敵の攻撃を避けて反撃し、シールドを守りきれ！</div>
   <button class="btn" id="startBtn">スタート</button>
   <div class="blink">PRESS START</div>
-  <div class="help">PC：矢印キー／WASD　　スマホ：ドラッグ<br>
-  ゲームパッド：左スティック＋Aボタン<br>
-  ローリング：左右キー2回押し／左右フリック2回／LB・RB<br>
-  射撃：スペース／Zキー、スマホはFIREボタン、パッドはA／Bボタン<br>
-  ローリング中は敵弾を弾けるよ。リング通過でシールド少し回復！</div>
+  <div class="help" id="helpTouch">
+    <div class="helpTitle">操作方法</div>
+    移動：ドラッグ<br>
+    射撃：FIREボタン（押しっぱなしで連射、移動しながら撃てる）<br>
+    バレルロール：左右フリック2回（敵弾を弾ける）<br>
+    リング通過でシールド少し回復！
+  </div>
+  <div class="help" id="helpPc">
+    <div class="helpTitle">操作方法</div>
+    移動：矢印キー／WASD<br>
+    射撃：スペース／Zキー（押しっぱなしで連射）<br>
+    バレルロール：左右キー2回押し（敵弾を弾ける）<br>
+    ゲームパッド：左スティック移動／A・B射撃／LB・RBでバレルロール<br>
+    リング通過でシールド少し回復！
+  </div>
 </div>
 
 <div class="overlay hidden" id="clearScreen">
@@ -166,6 +201,19 @@
   var commIconEl = document.getElementById("commIcon");
   var commNameEl = document.getElementById("commName");
   var commTextEl = document.getElementById("commText");
+
+  // ---------- 操作説明の出し分け（スマホ用／PC用） ----------
+  // 主なポインターが粗い（指）端末はスマホ用、細かい（マウス）端末はPC用。
+  // タッチ対応PCのように両方ある場合はマウス側を優先し、判定できない時だけ
+  // タッチ対応の有無で決める。
+  function isTouchDevice() {
+    if (window.matchMedia) {
+      if (window.matchMedia("(pointer: coarse)").matches) return true;
+      if (window.matchMedia("(pointer: fine)").matches) return false;
+    }
+    return ("ontouchstart" in window) || ((navigator && navigator.maxTouchPoints) || 0) > 0;
+  }
+  document.body.classList.add(isTouchDevice() ? "touch-device" : "pc-device");
 
   var W = 0, H = 0, DPR = 1;
   function resize() {
@@ -609,9 +657,27 @@
   function fire() {
     if (state.mode !== "playing" || state.shootCd > 0) return;
     state.shootCd = 0.14;
-    // 両翼の付け根からツインレーザー
-    state.bullets.push({ x: state.px - 0.38, y: state.py - 0.04, z: 3 });
-    state.bullets.push({ x: state.px + 0.38, y: state.py - 0.04, z: 3 });
+    // 弾は機首の向き（ピッチ・ヨー）へ飛ぶ。ワールドは奥行き(z)だけ
+    // 桁が大きい座標系なので、横・縦の速度は見た目と当たりやすさに
+    // 合わせて縮尺する（上昇中は上へ、機首を向けた側へ逸れていく）
+    var BULLET_VZ = 95;
+    var noseVx = Math.sin(state.yaw) * Math.cos(state.pitch) * 3.0;
+    var noseVy = Math.sin(state.pitch) * 3.0;
+    // 両翼の付け根からツインレーザー。発射位置はロールで回り、
+    // 弾は機首軸の先（z≈90）で交わるよう少し内側へ寄せる
+    var cr = Math.cos(state.rollAngle), sr = Math.sin(state.rollAngle);
+    [-0.38, 0.38].forEach(function (ox) {
+      var oy = -0.04;
+      var gx = ox * cr - oy * sr;
+      var gy = ox * sr + oy * cr;
+      var converge = BULLET_VZ / 87;   // z=3 から z=90 までの時間の逆数
+      state.bullets.push({
+        x: state.px + gx, y: state.py + gy, z: 3,
+        vx: noseVx - gx * converge,
+        vy: noseVy - gy * converge,
+        vz: BULLET_VZ
+      });
+    });
     sndShoot();
     // 射撃への反応はたまにだけ（連射で通信が埋まらないよう間隔を空ける）
     if (state.time - comm.lastFireAt > 8 && Math.random() < 0.22) {
@@ -987,18 +1053,26 @@
     }
     state.enemies = state.enemies.filter(function (e) { return !e.dead && e.z > -9; });
 
-    // 自機の弾：前方へ飛び、敵に当たる
+    // 自機の弾：機首の向きへ飛び、敵に当たる
     for (i = 0; i < state.bullets.length; i++) {
       var b = state.bullets[i];
-      b.prevZ = b.z;
-      b.z += 95 * dt;
+      b.prevX = b.x; b.prevY = b.y; b.prevZ = b.z;
+      b.x += (b.vx || 0) * dt;
+      b.y += (b.vy || 0) * dt;
+      b.z += (b.vz || 95) * dt;
       if (!judge || b.dead) continue;
       for (var j = 0; j < state.enemies.length; j++) {
         var en = state.enemies[j];
         if (en.dead) continue;
-        var crossed = b.prevZ <= en.prevZ + 2 && b.z >= en.z - 2;
-        var bdx = b.x - en.x, bdy = b.y - en.y;
-        if (crossed && Math.sqrt(bdx * bdx + bdy * bdy) < 0.58) {
+        // 敵とすれ違う瞬間の弾の位置で判定する（斜めに飛ぶため）
+        var prevRel = b.prevZ - en.prevZ, curRel = b.z - en.z;
+        if (prevRel > 2 || curRel < -2) continue;
+        var ct = (curRel - prevRel) > 0
+          ? clamp(-prevRel / (curRel - prevRel), 0, 1) : 1;
+        var bx = b.prevX + (b.x - b.prevX) * ct;
+        var by = b.prevY + (b.y - b.prevY) * ct;
+        var bdx = bx - en.x, bdy = by - en.y;
+        if (Math.sqrt(bdx * bdx + bdy * bdy) < 0.58) {
           b.dead = true;
           en.hp--;
           en.flash = 0.12;
@@ -1009,7 +1083,9 @@
         }
       }
     }
-    state.bullets = state.bullets.filter(function (b) { return !b.dead && b.z < 240; });
+    state.bullets = state.bullets.filter(function (b) {
+      return !b.dead && b.z < 240 && Math.abs(b.x) < 5 && b.y > -3.5 && b.y < 3.5;
+    });
     state.enemies = state.enemies.filter(function (e) { return !e.dead && e.z > -9; });
 
     // 敵弾：自機へ向かってくる。ローリング中は弾ける
@@ -1482,7 +1558,9 @@
     for (var i = 0; i < state.bullets.length; i++) {
       var b = state.bullets[i];
       var p0 = project(b.x, b.y, b.z);
-      var p1 = project(b.x, b.y, b.z + 10);
+      // 軌跡の線も弾の速度方向に沿わせる
+      var p1 = project(b.x + (b.vx || 0) * 0.11, b.y + (b.vy || 0) * 0.11,
+        b.z + (b.vz || 95) * 0.11);
       var w = Math.max(1.2, p0.s * 0.035);
       ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y);
       ctx.strokeStyle = "rgba(80,255,190,0.35)"; ctx.lineWidth = w * 2.6; ctx.stroke();
