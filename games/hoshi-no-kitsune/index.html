@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>星のきつね（仮）｜風雲！氷室城</title>
+<meta name="description" content="氷室うつろを題材にしたミニゲーム集『風雲！氷室城』。1作目はポリゴン戦闘機でリングをくぐり、敵機と戦う『星のきつね（仮）』です。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="星のきつね（仮）｜風雲！氷室城">
+<meta property="og:description" content="氷室うつろを題材にしたミニゲーム集『風雲！氷室城』。1作目はポリゴン戦闘機でリングをくぐり、敵機と戦う『星のきつね（仮）』です。">
+<meta property="og:url" content="https://kotatutomikan001-cpu.github.io/himuro-jou/games/hoshi-no-kitsune/">
+<meta property="og:image" content="https://kotatutomikan001-cpu.github.io/himuro-jou/ogp.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#050914;
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  #game { position:fixed; inset:0; }
+  canvas { display:block; width:100%; height:100%; touch-action:none; }
+  #hud { position:fixed; top:0; left:0; right:0; display:flex; justify-content:space-between;
+    padding:12px 16px; pointer-events:none; color:#fff; z-index:5;
+    text-shadow:0 2px 0 rgba(10,20,60,.55), 0 0 8px rgba(10,20,60,.35); }
+  #hud .box { background:rgba(10,20,55,.42); border:2px solid rgba(255,255,255,.55);
+    border-radius:12px; padding:6px 14px; font-weight:bold; }
+  #count { font-size:22px; letter-spacing:1px; }
+  #count .dots { font-size:15px; letter-spacing:2px; color:#ffe066; }
+  #timer { font-size:22px; font-variant-numeric:tabular-nums; text-align:right; }
+  #shield { width:min(34vw,330px); align-self:flex-start; }
+  #shield .label { display:flex; justify-content:space-between; gap:10px; font-size:15px; }
+  #shieldBar { height:14px; margin-top:5px; overflow:hidden; border:2px solid rgba(255,255,255,.75);
+    border-radius:999px; background:rgba(0,0,20,.55); }
+  #shieldFill { height:100%; width:100%; border-radius:999px;
+    background:linear-gradient(90deg,#37e6a0,#b8ff6e); transition:width .18s ease; }
+  #shield.low #shieldFill { background:linear-gradient(90deg,#ff4040,#ffb84d); }
+  #kills { color:#ffd1dc; }
+  @media (max-width:600px) {
+    #hud { padding:8px; gap:6px; } #hud .box { padding:5px 8px; }
+    #count,#timer { font-size:16px; } #count .dots { font-size:11px; letter-spacing:1px; }
+    #shield { width:38vw; } #shield .label { font-size:11px; } #shieldBar { height:10px; }
+  }
+  .overlay { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; z-index:10; text-align:center; padding:20px;
+    background:linear-gradient(rgba(5,10,40,.18), rgba(5,10,40,.42)); color:#fff; }
+  .overlay.hidden { display:none; }
+  .overlay h1 { font-size:min(13vw,64px); letter-spacing:4px; color:#fff;
+    text-shadow:0 4px 0 #2b6cb0, 0 8px 18px rgba(0,10,50,.5); margin-bottom:6px; }
+  .overlay h1 .ring { color:#ffe066; }
+  .overlay .series { font-size:min(4vw,17px); font-weight:bold; letter-spacing:6px;
+    color:#ffe066; margin-bottom:10px; text-shadow:0 2px 6px rgba(0,10,50,.8); }
+  .overlay .sub { font-size:min(4.5vw,19px); font-weight:bold; margin-bottom:22px;
+    text-shadow:0 2px 6px rgba(0,10,50,.7); line-height:1.7; }
+  .overlay .result { font-size:min(9vw,44px); font-weight:bold; color:#ffe066;
+    text-shadow:0 3px 0 #b7791f, 0 6px 14px rgba(0,10,50,.5); margin-bottom:8px;
+    font-variant-numeric:tabular-nums; }
+  .overlay .best { font-size:16px; font-weight:bold; margin-bottom:20px;
+    text-shadow:0 2px 6px rgba(0,10,50,.7); }
+  .btn { pointer-events:auto; cursor:pointer; border:none; border-radius:999px;
+    background:linear-gradient(#ffd94d,#f6ad2d); color:#5b3a00; font-weight:bold;
+    font-size:22px; letter-spacing:2px; padding:14px 44px;
+    box-shadow:0 5px 0 #b7791f, 0 10px 20px rgba(0,10,50,.4); font-family:inherit; }
+  .btn:active { transform:translateY(4px); box-shadow:0 1px 0 #b7791f; }
+  .blink { margin-top:16px; font-weight:bold; letter-spacing:3px; font-size:15px;
+    text-shadow:0 2px 6px rgba(0,10,50,.8); animation:blink 1.1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity:.15; } }
+  #fireBtn { position:fixed; right:18px; bottom:22px; z-index:6; width:84px; height:84px;
+    border-radius:50%; border:3px solid rgba(255,255,255,.75); display:none;
+    background:radial-gradient(circle at 35% 30%, rgba(255,120,120,.95), rgba(210,40,50,.85));
+    color:#fff; font-weight:bold; font-size:17px; letter-spacing:1px; font-family:inherit;
+    text-shadow:0 2px 3px rgba(0,0,0,.5); box-shadow:0 6px 16px rgba(0,0,20,.45);
+    touch-action:none; -webkit-tap-highlight-color:transparent; }
+  #fireBtn:active { transform:scale(.93); }
+  body.playing #fireBtn { display:block; }
+  /* 通信画面：FIREボタン（右下）と重ならないよう左下に置く */
+  #comm { position:fixed; left:16px; bottom:16px; z-index:12; display:flex; gap:12px;
+    width:min(520px, calc(100vw - 136px)); min-height:92px; padding:10px 14px 10px 10px;
+    color:#eaf7ff; pointer-events:none; opacity:0; transform:translateY(10px);
+    background:linear-gradient(135deg, rgba(5,35,58,.82), rgba(7,18,48,.72));
+    border:2px solid rgba(116,231,255,.78); border-radius:14px;
+    box-shadow:0 0 0 2px rgba(20,90,130,.35), 0 8px 24px rgba(0,0,20,.45),
+      inset 0 0 24px rgba(64,190,255,.16);
+    transition:opacity .22s ease, transform .22s ease; }
+  #comm.show { opacity:1; transform:translateY(0); }
+  #commIcon { width:72px; height:72px; flex:0 0 72px; border:2px solid rgba(160,240,255,.85);
+    border-radius:10px; background:#10233f; box-shadow:inset 0 0 14px rgba(80,210,255,.35); }
+  #commBody { min-width:0; align-self:center; }
+  #commName { color:#7df0ff; font-size:14px; font-weight:bold; letter-spacing:1px;
+    margin-bottom:4px; text-shadow:0 0 8px rgba(80,220,255,.65); }
+  #commText { font-size:18px; font-weight:bold; line-height:1.45;
+    text-shadow:0 2px 3px rgba(0,0,0,.65); }
+  @media (max-width:600px) {
+    #comm { left:10px; bottom:12px; width:calc(100vw - 124px); min-height:78px;
+      gap:9px; padding:8px 10px 8px 8px; }
+    #commIcon { width:58px; height:58px; flex-basis:58px; }
+    #commName { font-size:12px; }
+    #commText { font-size:15px; }
+  }
+  .help { margin-top:18px; font-size:14px; line-height:1.75; font-weight:bold;
+    text-shadow:0 2px 6px rgba(0,10,50,.8); max-width:min(92vw,640px);
+    padding:10px 20px; border:2px solid rgba(255,255,255,.45); border-radius:14px;
+    background:rgba(8,18,52,.45); }
+  .help .helpTitle { color:#ffe066; letter-spacing:4px; margin-bottom:2px; }
+  /* 操作説明は起動した端末に合わせて片方だけ出す（スマホ用／PC用） */
+  #helpTouch, #helpPc { display:none; }
+  body.touch-device #helpTouch { display:block; }
+  body.pc-device #helpPc { display:block; }
+  @media (max-width:600px) {
+    .help { font-size:13px; padding:9px 12px; }
+  }
+  @media (max-height:700px) {
+    .overlay .sub { margin-bottom:12px; }
+    .btn { padding:11px 38px; font-size:20px; }
+    .blink { margin-top:10px; }
+    .help { margin-top:10px; font-size:12.5px; line-height:1.6; padding:8px 14px; }
+  }
+  @media (max-height:520px) {
+    .overlay { padding:10px; }
+    .overlay .series { font-size:13px; margin-bottom:4px; }
+    .overlay h1 { font-size:34px; margin-bottom:2px; }
+    .overlay .sub { font-size:14px; line-height:1.4; margin-bottom:8px; }
+    .btn { padding:8px 30px; font-size:18px; }
+    .blink { margin-top:6px; font-size:12px; }
+    .help { margin-top:8px; font-size:11.5px; line-height:1.5; padding:6px 12px; }
+  }
+
+  /* ===== タイトル画面：全体タイトル「風雲！氷室城」に合わせたレトロ（ドット絵）風 =====
+     文字そのものは日本語ドットフォント「DotGothic16」を使う。読み込めない環境では
+     従来の太字ゴシックへフォールバックする。枠は角を階段状に欠いた太枠にし、
+     プレイ中・クリア・撃墜画面には影響しない。 */
+  #titleScreen { padding-bottom:56px;
+    font-family:"DotGothic16","Hiragino Maru Gothic ProN","Hiragino Sans",
+      "Noto Sans JP",sans-serif;
+    background:linear-gradient(rgba(2,6,32,.08), rgba(2,6,32,.40)); }
+  #titleScreen .series, #titleScreen h1, #titleScreen .sub,
+  #titleScreen .btn, #titleScreen .blink, #titleScreen .help,
+  #titleScreen .copyright { font-family:inherit; font-weight:400; }
+  #titleScreen::before { content:""; position:absolute; inset:0; pointer-events:none;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 2px, transparent 2px 4px),
+      radial-gradient(rgba(255,255,255,.20) 1px, transparent 1.6px);
+    background-size:auto, 14px 14px; opacity:.55; }
+  #titleScreen > * { position:relative; z-index:1; }
+  #titleScreen .series { font-size:min(10vw,62px); line-height:1.08;
+    letter-spacing:2px; margin-bottom:0;
+    -webkit-text-stroke:1px #000;
+    text-shadow:2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000,
+      2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000,
+      5px 5px 0 rgba(0,0,0,.75); }
+  #titleScreen .series .fuun { color:#ff2020; }
+  #titleScreen .series .jou { color:#ffd968; }
+  #titleScreen h1 { font-size:min(14.5vw,90px); line-height:1.12;
+    letter-spacing:5px; color:#8ff2ff; margin-bottom:10px;
+    -webkit-text-stroke:1px #000;
+    text-shadow:2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000,
+      2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000,
+      0 5px 0 #123a8f, 6px 8px 0 rgba(0,0,0,.75); }
+  #titleScreen h1 .ring { color:#ffe066; }
+  #titleScreen h1 .kari { font-size:.42em; letter-spacing:1px; color:#fff;
+    vertical-align:.55em; }
+  #titleScreen .sub { letter-spacing:1px; color:#fff;
+    text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000,
+      3px 3px 0 rgba(0,0,0,.7); }
+  #titleScreen .btn { border:4px solid #000; border-radius:0; color:#4a2c00;
+    background:linear-gradient(#ffe066 0 50%, #f6ad2d 50% 100%);
+    clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),
+      calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);
+    box-shadow:none; filter:drop-shadow(0 6px 0 #000); }
+  #titleScreen .btn:active { transform:translateY(4px);
+    filter:drop-shadow(0 2px 0 #000); }
+  #titleScreen .blink { margin-top:18px; color:#ff8c1a;
+    font-size:min(5.2vw,24px);
+    letter-spacing:4px; animation:blink .95s steps(1) infinite;
+    text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000,
+      3px 3px 0 rgba(0,0,0,.75); }
+  #titleScreen .help { border:4px solid #eaf6ff; border-radius:0;
+    background:rgba(0,10,60,.80); color:#fff; font-size:16px; line-height:1.65;
+    box-shadow:inset 0 0 0 3px #2b6cb0;
+    clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),
+      calc(100% - 16px) 100%,16px 100%,0 calc(100% - 16px),0 16px);
+    filter:drop-shadow(6px 6px 0 rgba(0,0,0,.55));
+    text-shadow:1px 1px 0 #000; }
+  #titleScreen .help .helpTitle { color:#ffe066; letter-spacing:8px;
+    text-shadow:1px 1px 0 #000; }
+  #titleScreen .copyright { position:absolute; left:0; right:0; bottom:14px;
+    font-size:min(3.8vw,17px); letter-spacing:3px; color:#fff;
+    text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000,
+      3px 3px 0 rgba(0,0,0,.8); }
+  @media (max-width:600px) {
+    #titleScreen h1 { letter-spacing:2px; }
+    #titleScreen .blink { letter-spacing:2px; }
+    #titleScreen .help { font-size:14.5px; }
+  }
+  @media (max-height:760px) {
+    #titleScreen { padding-bottom:46px; }
+    #titleScreen .series { font-size:min(8.5vw,46px); }
+    #titleScreen h1 { font-size:min(12vw,64px); margin-bottom:6px; }
+    #titleScreen .sub { margin-bottom:12px; }
+    #titleScreen .blink { margin-top:12px; }
+    #titleScreen .help { margin-top:12px; font-size:15px; }
+    #titleScreen .copyright { bottom:10px; font-size:14px; }
+  }
+  @media (max-height:560px) {
+    #titleScreen { padding:8px 10px 36px; }
+    #titleScreen .series { font-size:min(7.5vw,32px); }
+    #titleScreen h1 { font-size:min(10.5vw,44px); margin-bottom:4px; }
+    #titleScreen .sub { font-size:14px; line-height:1.45; margin-bottom:8px; }
+    #titleScreen .btn { padding:8px 30px; font-size:18px; }
+    #titleScreen .blink { margin-top:8px; font-size:16px; }
+    #titleScreen .help { margin-top:8px; font-size:13px; line-height:1.45;
+      padding:7px 14px; }
+    #titleScreen .copyright { bottom:7px; font-size:12.5px; letter-spacing:2px; }
+  }
+  /* ===== ゲーム中・結果画面もタイトル画面に合わせたドット表示 =====
+     HUD、通信、クリア／撃墜画面、ボタンまでDotGothic16を使い、枠は角を
+     階段状に欠いた太枠＋ぼかし無しの硬い影にする。 */
+  html, body, button {
+    font-family:"DotGothic16","Hiragino Maru Gothic ProN","Hiragino Sans",
+      "Noto Sans JP",sans-serif;
+  }
+  #hud { text-shadow:2px 2px 0 #000; }
+  #hud .box {
+    background:rgba(0,10,60,.68); border:3px solid #eaf6ff; border-radius:0;
+    box-shadow:inset 0 0 0 2px #2b6cb0; font-weight:400;
+    clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),
+      calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
+    filter:drop-shadow(4px 4px 0 rgba(0,0,0,.55));
+  }
+  #shieldBar {
+    border:3px solid #eaf6ff; border-radius:0; background:rgba(0,0,20,.72);
+    box-shadow:inset 0 0 0 2px #123a8f;
+    clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),
+      calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px);
+  }
+  #shieldFill {
+    border-radius:0;
+    background:repeating-linear-gradient(90deg,
+      #37e6a0 0 9px, #07351f 9px 11px, #b8ff6e 11px 20px, #07351f 20px 22px);
+  }
+  #shield.low #shieldFill {
+    background:repeating-linear-gradient(90deg,
+      #ff4040 0 9px, #4d0d0d 9px 11px, #ffb84d 11px 20px, #4d0d0d 20px 22px);
+  }
+  .overlay { font-weight:400; }
+  .overlay h1 {
+    font-weight:400; letter-spacing:3px;
+    text-shadow:2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000,
+      0 5px 0 #2b6cb0, 6px 8px 0 rgba(0,0,0,.7);
+  }
+  .overlay .series, .overlay .sub, .overlay .best {
+    font-weight:400; text-shadow:2px 2px 0 #000;
+  }
+  .overlay .result {
+    font-weight:400;
+    text-shadow:2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000,
+      0 4px 0 #b7791f, 5px 7px 0 rgba(0,0,0,.7);
+  }
+  .btn {
+    border:4px solid #000; border-radius:0; color:#4a2c00; font-weight:400;
+    background:linear-gradient(#ffe066 0 50%, #f6ad2d 50% 100%);
+    clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),
+      calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);
+    box-shadow:none; filter:drop-shadow(0 6px 0 #000);
+  }
+  .btn:active { transform:translateY(4px); box-shadow:none;
+    filter:drop-shadow(0 2px 0 #000); }
+  .blink {
+    color:#ff8c1a; font-weight:400; letter-spacing:3px;
+    animation:blink .95s steps(1) infinite; text-shadow:2px 2px 0 #000;
+  }
+  #fireBtn {
+    border:4px solid #fff; border-radius:0; font-weight:400;
+    background:linear-gradient(rgba(255,120,120,.95) 0 50%, rgba(210,40,50,.92) 50% 100%);
+    clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),
+      calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);
+    text-shadow:2px 2px 0 #000; box-shadow:none;
+    filter:drop-shadow(5px 5px 0 rgba(0,0,0,.55));
+  }
+  #fireBtn:active { transform:translateY(3px); }
+  #comm {
+    background:rgba(0,16,52,.86); border:4px solid #74e7ff; border-radius:0;
+    box-shadow:inset 0 0 0 3px #145a82;
+    clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),
+      calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);
+    filter:drop-shadow(6px 6px 0 rgba(0,0,0,.55));
+  }
+  #commIcon {
+    border:3px solid #a0f0ff; border-radius:0; box-shadow:none;
+    image-rendering:pixelated;
+    clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),
+      calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
+  }
+  #commName { font-weight:400; font-size:15px; text-shadow:2px 2px 0 #000; }
+  #commText { font-weight:400; font-size:19px; text-shadow:2px 2px 0 #000; }
+  @media (max-width:600px) {
+    #hud { gap:5px; }
+    #hud .box { padding:5px 7px; }
+    #count, #timer { font-size:16px; letter-spacing:0; white-space:nowrap; }
+    #count .dots { font-size:11px; letter-spacing:1px; }
+    #shield { width:36vw; }
+    #shield .label { font-size:11px; gap:5px; white-space:nowrap; }
+    #commName { font-size:13px; }
+    #commText { font-size:16px; }
+  }
+
+  /* ===== 氷室城（ゲーム選択）へ戻るリンク ===== */
+  .backLink { display:inline-block; margin-top:18px; padding:8px 18px;
+    color:#bfe3ff; text-decoration:none; letter-spacing:2px;
+    font-size:min(4.5vw,17px); background:rgba(0,10,60,.72);
+    border:3px solid rgba(234,246,255,.7);
+    clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),
+      calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px);
+    filter:drop-shadow(4px 4px 0 rgba(0,0,0,.55));
+    text-shadow:1px 1px 0 #000; }
+  .backLink:active { transform:translateY(3px); }
+  #titleScreen .backLink { position:absolute; top:12px; left:12px; margin-top:0;
+    z-index:2; }
+</style>
+</head>
+<body>
+<div id="game"><canvas id="cv"></canvas></div>
+
+<div id="hud">
+  <div class="box" id="count">リング 0 / 10<br><span class="dots" id="dots">○○○○○○○○○○</span></div>
+  <div class="box" id="shield"><div class="label"><span>シールド</span><span id="shieldText">100</span><span id="kills">撃破 0</span></div>
+    <div id="shieldBar"><div id="shieldFill"></div></div></div>
+  <div class="box" id="timer">0.00</div>
+</div>
+
+<button id="fireBtn">FIRE</button>
+
+<div id="comm" aria-live="polite">
+  <canvas id="commIcon" width="144" height="144"></canvas>
+  <div id="commBody">
+    <div id="commName"></div>
+    <div id="commText"></div>
+  </div>
+</div>
+
+<div class="overlay" id="titleScreen">
+  <a class="backLink" href="../../">◀ 氷室城へもどる</a>
+  <div class="series"><span class="fuun">風雲！</span><span class="jou">氷室城</span></div>
+  <h1><span class="ring">◎</span> 星のきつね<span class="kari">（仮）</span></h1>
+  <div class="sub">宇宙空間のリングを10個くぐろう！<br>敵の攻撃を避けて反撃し、シールドを守りきれ！</div>
+  <button class="btn" id="startBtn">スタート</button>
+  <div class="blink">PRESS START BUTTON</div>
+  <div class="help" id="helpTouch">
+    <div class="helpTitle">操作方法</div>
+    移動：ドラッグ<br>
+    射撃：FIREボタン（押しっぱなしで連射、移動しながら撃てる）<br>
+    バレルロール：左右フリック2回（敵弾を弾ける）<br>
+    リング通過でシールド少し回復！
+  </div>
+  <div class="help" id="helpPc">
+    <div class="helpTitle">操作方法</div>
+    移動：矢印キー／WASD<br>
+    射撃：スペース／Zキー（押しっぱなしで連射）<br>
+    バレルロール：左右キー2回押し（敵弾を弾ける）<br>
+    ゲームパッド：左スティック移動（上下は飛行機式に逆）／A・B射撃／LB・RBでバレルロール<br>
+    リング通過でシールド少し回復！
+  </div>
+  <div class="copyright">(C) 1987 HIROPON-SOFT / SHACHI</div>
+</div>
+
+<div class="overlay hidden" id="clearScreen">
+  <h1>クリア！</h1>
+  <div class="sub">リング10個くぐった！</div>
+  <div class="result" id="resultTime">0.00 秒</div>
+  <div class="best" id="bestTime"></div>
+  <button class="btn" id="againBtn">もう一度</button>
+  <div class="blink">PRESS START</div>
+  <a class="backLink" href="../../">◀ 氷室城へもどる</a>
+</div>
+
+<div class="overlay hidden" id="overScreen">
+  <h1>撃墜…</h1>
+  <div class="sub">シールドが尽きてしまった</div>
+  <div class="result" id="overResult">リング 0 / 10</div>
+  <div class="best" id="overStats"></div>
+  <button class="btn" id="retryBtn">もう一度</button>
+  <div class="blink">PRESS START</div>
+  <a class="backLink" href="../../">◀ 氷室城へもどる</a>
+</div>
+
+<script>
+"use strict";
+(function () {
+  var cv = document.getElementById("cv");
+  var ctx = cv.getContext("2d");
+  var countEl = document.getElementById("count");
+  var dotsEl = document.getElementById("dots");
+  var timerEl = document.getElementById("timer");
+  var titleScreen = document.getElementById("titleScreen");
+  var clearScreen = document.getElementById("clearScreen");
+  var resultTime = document.getElementById("resultTime");
+  var bestTime = document.getElementById("bestTime");
+  var overScreen = document.getElementById("overScreen");
+  var overResult = document.getElementById("overResult");
+  var overStats = document.getElementById("overStats");
+  var shieldEl = document.getElementById("shield");
+  var shieldFill = document.getElementById("shieldFill");
+  var shieldText = document.getElementById("shieldText");
+  var killsEl = document.getElementById("kills");
+  var commEl = document.getElementById("comm");
+  var commIconEl = document.getElementById("commIcon");
+  var commNameEl = document.getElementById("commName");
+  var commTextEl = document.getElementById("commText");
+
+  // ---------- 操作説明の出し分け（スマホ用／PC用） ----------
+  // 主なポインターが粗い（指）端末はスマホ用、細かい（マウス）端末はPC用。
+  // タッチ対応PCのように両方ある場合はマウス側を優先し、判定できない時だけ
+  // タッチ対応の有無で決める。
+  function isTouchDevice() {
+    if (window.matchMedia) {
+      if (window.matchMedia("(pointer: coarse)").matches) return true;
+      if (window.matchMedia("(pointer: fine)").matches) return false;
+    }
+    return ("ontouchstart" in window) || ((navigator && navigator.maxTouchPoints) || 0) > 0;
+  }
+  document.body.classList.add(isTouchDevice() ? "touch-device" : "pc-device");
+
+  var W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  // ---------- ゲーム状態 ----------
+  var GOAL = 10;
+  var RING_R = 0.62;          // リング半径（ワールド単位）
+  var PX_MAX = 1.7, PY_MIN = -0.95, PY_MAX = 1.05;
+  var state = {
+    mode: "title",            // title / playing / clear / over
+    px: 0, py: 0.1, vx: 0, vy: 0,
+    pitch: 0, yaw: 0, roll: 0, rollAngle: 0,   // 自機の姿勢（ラジアン）
+    barrelT: -1, barrelDir: 1,                 // バレルロール進行度（-1=なし）
+    rings: [], stars: [], bullets: [], shootCd: 0, dragPitch: 0,
+    enemies: [], enemyBullets: [], particles: [], enemySpawnT: 2,
+    hp: 100, maxHp: 100, kills: 0, invuln: 0, hurt: 0,
+    dragTX: 0, dragTY: 0.1,   // ドラッグの目標位置（機体は傾いて追いかける）
+    count: 0, time: 0, dist: 0,
+    flash: 0, flashText: "", shake: 0, t: 0
+  };
+  var best = null;
+  try { var b = localStorage.getItem("ring-flight-best-v3"); if (b) best = parseFloat(b); } catch (e) {}
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  var RING_GAP = 78;          // リング同士の奥行き間隔（広め）
+  function nextRingPos(prev) {
+    // 前のリングから大きく離れた位置に置く（結構動かないとくぐれない）
+    var dx = rand(1.1, 2.3) * (Math.random() < 0.5 ? -1 : 1);
+    var x = prev.x + dx;
+    if (x > 1.45 || x < -1.45) x = prev.x - dx;
+    x = clamp(x, -1.45, 1.45);
+    var dy = rand(0.55, 1.15) * (Math.random() < 0.5 ? -1 : 1);
+    var y = prev.y + dy;
+    if (y > 0.9 || y < -0.75) y = prev.y - dy;
+    y = clamp(y, -0.75, 0.9);
+    return { x: x, y: y };
+  }
+  function resetRings() {
+    state.rings = [];
+    var prev = { x: 0, y: 0.1 };
+    for (var i = 0; i < 9; i++) {
+      var p = (i === 0)
+        ? { x: rand(0.5, 1.1) * (Math.random() < 0.5 ? -1 : 1), y: rand(-0.5, 0.7) }
+        : nextRingPos(prev);
+      state.rings.push({ x: p.x, y: p.y, z: 70 + i * RING_GAP, st: "wait" });
+      prev = p;
+    }
+  }
+  function resetStars() {
+    state.stars = [];
+    var tints = ["255,255,255", "190,220,255", "255,240,200", "200,255,240"];
+    for (var i = 0; i < 240; i++) {
+      state.stars.push({
+        x: rand(-7, 7), y: rand(-3.6, 3.6), z: rand(4, 300),
+        s: rand(0.5, 1.6), c: tints[i % tints.length], tw: rand(0, Math.PI * 2)
+      });
+    }
+  }
+  resetRings(); resetStars();
+
+  // ---------- 音 ----------
+  var AC = null;
+  function audioCtx() {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === "suspended") AC.resume();
+    return AC;
+  }
+  function beep(freq, dur, type, vol, when) {
+    try {
+      var ac = audioCtx();
+      var t0 = ac.currentTime + (when || 0);
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol || 0.12, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+  function sndPass() { beep(880, 0.14, "sine", 0.14); beep(1318, 0.22, "sine", 0.12, 0.07); }
+  function sndMiss() { beep(196, 0.2, "triangle", 0.08); }
+  function sndClear() { [523, 659, 784, 1046].forEach(function (f, i) { beep(f, 0.3, "sine", 0.14, i * 0.12); }); }
+  function sndShoot() {
+    try {
+      var ac = audioCtx(), t0 = ac.currentTime;
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = "square";
+      o.frequency.setValueAtTime(1500, t0);
+      o.frequency.exponentialRampToValueAtTime(280, t0 + 0.13);
+      g.gain.setValueAtTime(0.05, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t0); o.stop(t0 + 0.16);
+    } catch (e) {}
+  }
+  function sndEnemyShoot() { beep(520, 0.12, "square", 0.025); }
+  function sndHit() { beep(140, 0.22, "sawtooth", 0.12); beep(90, 0.3, "triangle", 0.12, 0.03); }
+  function sndDeflect() {
+    // 弾き: 金属的な「キン！」— 非整数倍音の重ね＋短いノイズのアタック
+    try {
+      var ac = audioCtx(), t0 = ac.currentTime;
+      var base = 3350 * (0.97 + Math.random() * 0.06); // 毎回少しだけ音程を変える
+      var partials = [
+        [1.00, 0.055, 0.34],
+        [1.51, 0.038, 0.23],
+        [2.74, 0.026, 0.15],
+        [4.07, 0.014, 0.09]
+      ];
+      partials.forEach(function (p) {
+        var o = ac.createOscillator(), g = ac.createGain();
+        o.type = "sine"; o.frequency.value = base * p[0];
+        g.gain.setValueAtTime(p[1], t0);
+        g.gain.exponentialRampToValueAtTime(0.0008, t0 + p[2]);
+        o.connect(g); g.connect(ac.destination);
+        o.start(t0); o.stop(t0 + p[2] + 0.02);
+      });
+      // 当たった瞬間の「キッ」という金属のアタック
+      var len = Math.floor(ac.sampleRate * 0.03);
+      var buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      var src = ac.createBufferSource(), ng = ac.createGain(), nf = ac.createBiquadFilter();
+      src.buffer = buf; nf.type = "highpass"; nf.frequency.value = 5200;
+      ng.gain.setValueAtTime(0.045, t0);
+      ng.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.03);
+      src.connect(nf); nf.connect(ng); ng.connect(ac.destination); src.start(t0);
+    } catch (e) {}
+  }
+  function sndExplosion(big) {
+    try {
+      var ac = audioCtx(), t0 = ac.currentTime;
+      var len = Math.floor(ac.sampleRate * (big ? 0.8 : 0.45));
+      var buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.6);
+      var src = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
+      src.buffer = buf; f.type = "lowpass"; f.frequency.value = big ? 700 : 1100;
+      g.gain.setValueAtTime(big ? 0.28 : 0.16, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + (big ? 0.8 : 0.45));
+      src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t0);
+    } catch (e) {}
+  }
+  function sndRoll() {
+    try {
+      var ac = audioCtx(), t0 = ac.currentTime;
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(320, t0);
+      o.frequency.exponentialRampToValueAtTime(980, t0 + 0.28);
+      o.frequency.exponentialRampToValueAtTime(380, t0 + 0.6);
+      g.gain.setValueAtTime(0.045, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.62);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t0); o.stop(t0 + 0.65);
+    } catch (e) {}
+  }
+
+
+  // ---------- 通信画面 ----------
+  // 顔アイコンは仮画像。実画像を用意したら drawCommIcon() の中身を差し替える。
+  var COMM_MEMBERS = {
+    wingman:  { name: "アオイ", role: "相棒",   color: "#37c8ff", dark: "#145da8", accent: "#ffe066" },
+    mechanic: { name: "ゴン太", role: "整備士", color: "#ffb84d", dark: "#9a5a16", accent: "#7dff9a" },
+    commander:{ name: "ミサキ", role: "司令官", color: "#ff7db8", dark: "#8e2c63", accent: "#b9f3ff" }
+  };
+  var comm = {
+    active: false, member: null, text: "", elapsed: 0, duration: 0,
+    priority: 0, nextChatAt: 12, lastFireAt: -99, lastEnemyAt: -99,
+    lastHitAt: -99, lastKillAt: -99, lastDeflectAt: -99, lowHpWarned: false, lastPick: {}
+  };
+  function commPick(kind, lines) {
+    var i = Math.floor(Math.random() * lines.length);
+    if (lines.length > 1 && comm.lastPick[kind] === i) i = (i + 1) % lines.length;
+    comm.lastPick[kind] = i;
+    return lines[i];
+  }
+  function drawCommIcon(member, talking) {
+    var c = commIconEl.getContext("2d");
+    var w = commIconEl.width, h = commIconEl.height;
+    c.clearRect(0, 0, w, h);
+    var bg = c.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, "#173a66"); bg.addColorStop(1, "#07162e");
+    c.fillStyle = bg; c.fillRect(0, 0, w, h);
+
+    // カクカクした仮の顔（ヘルメット／帽子つきポリゴン風）
+    function p(pts, fill) {
+      c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+      for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+      c.closePath(); c.fillStyle = fill; c.fill();
+      c.strokeStyle = "rgba(220,250,255,.45)"; c.lineWidth = 2; c.stroke();
+    }
+    p([[34,126],[42,62],[72,38],[104,62],[112,126]], "#f2c79b");       // 顔
+    p([[28,66],[42,30],[72,16],[104,30],[118,66],[96,52],[50,52]], member.dark); // 帽子・ヘルメット
+    p([[42,30],[72,16],[104,30],[96,52],[50,52]], member.color);
+    p([[28,66],[50,52],[48,92],[34,108]], member.dark);                 // 横の装備
+    p([[118,66],[96,52],[98,92],[112,108]], member.dark);
+    c.fillStyle = member.accent;
+    c.fillRect(62, 27, 20, 8);                                          // ワッペン
+    c.fillStyle = "#172033";
+    c.fillRect(52, 78, 11, 7); c.fillRect(84, 78, 11, 7);               // 目
+    c.strokeStyle = "#7a3b25"; c.lineWidth = 4; c.lineCap = "round";
+    c.beginPath();
+    if (talking) { c.moveTo(62, 104); c.lineTo(84, 104); }
+    else { c.moveTo(63, 106); c.quadraticCurveTo(73, 100, 83, 106); }
+    c.stroke();
+    // 通信ノイズ風の走査線
+    c.fillStyle = "rgba(160,240,255,.10)";
+    for (var y = 4; y < h; y += 9) c.fillRect(0, y, w, 2);
+    c.fillStyle = "rgba(255,255,255,.78)";
+    c.font = "17px DotGothic16, sans-serif"; c.textAlign = "right";
+    c.fillText("?", w - 8, 22);
+  }
+  function commSay(memberId, text, priority) {
+    priority = priority || 1;
+    // 重要な通信の表示中は、雑談や射撃反応で上書きしない
+    if (comm.active && priority < comm.priority && comm.elapsed < comm.duration - 0.7) return false;
+    comm.active = true;
+    comm.member = COMM_MEMBERS[memberId] || COMM_MEMBERS.wingman;
+    comm.text = text;
+    comm.elapsed = 0;
+    comm.priority = priority;
+    comm.duration = clamp(text.length / 30 + 2.5, 3.2, 5.6);
+    comm.nextChatAt = state.time + comm.duration + rand(7, 13);
+    commNameEl.textContent = comm.member.name + "（" + comm.member.role + "）";
+    commTextEl.textContent = "";
+    commEl.classList.add("show");
+    commEl.style.opacity = "1";
+    drawCommIcon(comm.member, true);
+    beep(1180, 0.07, "sine", 0.035);
+    beep(1560, 0.06, "sine", 0.025, 0.07);
+    return true;
+  }
+  function commLine(kind, dir) {
+    var line;
+    if (kind === "start") {
+      return commSay("commander", "全機、出撃！敵を避けてリングを10個くぐりなさい！", 2);
+    }
+    if (kind === "pass") {
+      if (state.count === 1) return commSay("wingman", "よし、1個目！その調子、その調子！", 3);
+      if (state.count === 5) return commSay("commander", "半分通過。集中を切らすなよ。", 3);
+      if (state.count === GOAL - 1) return commSay("wingman", "あと1個！最後も決めてくれ！", 3);
+      line = commPick(kind, [
+        ["wingman", "ナイス！きれいにくぐった！"],
+        ["mechanic", "機体の反応、良好だぜ！"],
+        ["wingman", "いいぞ、次のリングが見えてる！"],
+        ["commander", "よし、そのまま進め。"]
+      ]);
+      return commSay(line[0], line[1], 3);
+    }
+    if (kind === "miss") {
+      line = commPick(kind, [
+        ["wingman", "惜しい！次で取り返そう！"],
+        ["mechanic", "大丈夫、機体はまだ元気だ！"],
+        ["commander", "慌てるな。次のリングに集中しろ。"],
+        ["wingman", "今のは風のせいってことにしとこう！"]
+      ]);
+      return commSay(line[0], line[1], 3);
+    }
+    if (kind === "enemy") {
+      var dirLines = {
+        left: ["wingman", "左から敵影！横から来てるよ！"],
+        right: ["wingman", "右から敵影！横から来てるよ！"],
+        top: ["commander", "上方から敵機が降りてくる。注意しろ。"],
+        bottom: ["mechanic", "下から敵だ！足元に気をつけろ！"]
+      };
+      if (dir && dirLines[dir]) {
+        return commSay(dirLines[dir][0], dirLines[dir][1], 3);
+      }
+      line = commPick(kind, [
+        ["wingman", "敵影接近！こっちに来てるよ！"],
+        ["commander", "敵機を確認。リングと両方に注意しろ。"],
+        ["mechanic", "敵のエンジン反応だ。シールドを守れよ！"]
+      ]);
+      return commSay(line[0], line[1], 3);
+    }
+    if (kind === "hit") {
+      line = commPick(kind, [
+        ["mechanic", "被弾したぞ！シールドを確認しろ！"],
+        ["wingman", "大丈夫！？無理しないで！"],
+        ["commander", "落ち着け。敵弾の軌道を見ろ。"]
+      ]);
+      return commSay(line[0], line[1], 4);
+    }
+    if (kind === "lowhp") {
+      return commSay("mechanic", "シールドが危険域だ！リングをくぐって回復しろ！", 5);
+    }
+    if (kind === "kill") {
+      line = commPick(kind, [
+        ["wingman", "撃破！やったね！"],
+        ["commander", "敵機撃墜を確認。よく狙った。"],
+        ["mechanic", "いい射撃だ！そのままリングへ！"]
+      ]);
+      return commSay(line[0], line[1], 3);
+    }
+    if (kind === "deflect") {
+      line = commPick(kind, [
+        ["wingman", "ローリングで弾いた！かっこいい！"],
+        ["commander", "見事だ。その回転、防御にも使えるな。"],
+        ["mechanic", "今の弾き方、機体が喜んでるぞ！"]
+      ]);
+      return commSay(line[0], line[1], 3);
+    }
+    if (kind === "gameover") {
+      return commSay("commander", "応答しろ！……回収班を向かわせる。よく戦った。", 5);
+    }
+    if (kind === "barrel") {
+      line = commPick(kind, [
+        ["wingman", "出た、バレルロール！"],
+        ["mechanic", "おいおい、機体が悲鳴を上げてるぞ！"],
+        ["commander", "見事な回転だ。だが前を見ろ。"]
+      ]);
+      return commSay(line[0], line[1], 3);
+    }
+    if (kind === "fire") {
+      line = commPick(kind, [
+        ["mechanic", "いい射撃だ。敵の動きをよく見ろよ！"],
+        ["wingman", "その調子！敵を近づけさせないで！"],
+        ["commander", "弾は無限だが、油断はするなよ。"]
+      ]);
+      return commSay(line[0], line[1], 1);
+    }
+    if (kind === "clear") {
+      return commSay("commander",
+        "全リング通過を確認。よくやった、帰還を許可する！（" + state.time.toFixed(2) + "秒）", 5);
+    }
+    // 何もない時の雑談
+    line = commPick("chat", [
+      ["wingman", "宇宙って広いなあ。迷子にならないでよ？"],
+      ["mechanic", "帰ったら機体の点検だ。傷は付けないでくれよ？"],
+      ["commander", "通信は良好。敵影に注意を続けろ。"],
+      ["wingman", "次のリング、どっちに来るかな……。"],
+      ["mechanic", "エンジン音、今日は特にいい感じだ。"]
+    ]);
+    return commSay(line[0], line[1], 1);
+  }
+  function updateComm(dt) {
+    if (!comm.active) return;
+    comm.elapsed += dt;
+    var chars = Math.min(comm.text.length, Math.floor(comm.elapsed * 30));
+    commTextEl.textContent = comm.text.substring(0, chars);
+    drawCommIcon(comm.member, chars < comm.text.length && Math.floor(comm.elapsed * 9) % 2 === 0);
+    var remain = comm.duration - comm.elapsed;
+    commEl.style.opacity = remain < 0.35 ? String(Math.max(0, remain / 0.35)) : "1";
+    if (comm.elapsed >= comm.duration) {
+      comm.active = false;
+      comm.priority = 0;
+      commEl.classList.remove("show");
+      commEl.style.opacity = "";
+    }
+  }
+
+  // ---------- 敵・戦闘 ----------
+  function spawnParticles(x, y, z, n, colors, power) {
+    for (var i = 0; i < n; i++) {
+      var a = rand(0, Math.PI * 2), sp = rand(0.25, 1) * (power || 1);
+      state.particles.push({
+        x: x, y: y, z: z,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: rand(-5, 7),
+        life: rand(0.45, 1.05), maxLife: 1.05,
+        size: rand(0.035, 0.11), color: colors[i % colors.length],
+        rot: rand(0, Math.PI), vr: rand(-7, 7)
+      });
+    }
+    if (state.particles.length > 260) state.particles.splice(0, state.particles.length - 260);
+  }
+  // 敵の出現方向：正面（奥）だけでなく上下左右の画面外からも入ってくる。
+  // 横・縦から来る敵は、自機のいる空間を斜めに横切る軌道で近づく
+  function spawnEnemy(entry) {
+    var roll = Math.random();
+    var type = roll < 0.45 ? "straight" : (roll < 0.8 ? "weaver" : "charger");
+    if (!entry) {
+      var er = Math.random();
+      entry = er < 0.40 ? "front" :
+        (er < 0.55 ? "left" : (er < 0.70 ? "right" :
+        (er < 0.85 ? "top" : "bottom")));
+    }
+    var ownSpeed = type === "charger" ? 21 : (type === "weaver" ? 15 : 17);
+    var e = {
+      type: type, entry: entry,
+      x: 0, y: 0, z: 0, vx: 0, vy: 0,
+      baseX: 0, baseY: 0, phase: rand(0, Math.PI * 2),
+      hp: type === "charger" ? 4 : 2, maxHp: type === "charger" ? 4 : 2,
+      fireCd: rand(1.0, 2.2), flash: 0, bank: 0
+    };
+    if (entry === "front") {
+      e.x = rand(-1.45, 1.45); e.y = rand(-0.7, 0.9); e.z = rand(185, 215);
+    } else {
+      // 画面外の方向に置き、自機の平面（z=0）を横切る点へ向けて斜めに飛ばす。
+      // 出現から到達まで約2秒以上かかる距離にして、いきなり当たらないようにする
+      e.z = rand(95, 130);
+      var passX = rand(-1.2, 1.2), passY = rand(-0.65, 0.85);
+      if (entry === "left")  { e.x = -rand(3.8, 5.0); e.y = rand(-0.7, 0.9); }
+      if (entry === "right") { e.x =  rand(3.8, 5.0); e.y = rand(-0.7, 0.9); }
+      if (entry === "top")   { e.x = rand(-1.3, 1.3); e.y =  rand(2.4, 3.2); }
+      if (entry === "bottom"){ e.x = rand(-1.3, 1.3); e.y = -rand(1.9, 2.6); }
+      var arriveT = e.z / (32 + state.count * 0.5 + ownSpeed);
+      e.vx = (passX - e.x) / arriveT;
+      e.vy = (passY - e.y) / arriveT;
+      // 入ってきた直後は撃たない（画面内に入ってから撃ち始める）
+      e.fireCd = rand(1.2, 2.0);
+    }
+    e.baseX = e.x;
+    e.baseY = e.y;
+    state.enemies.push(e);
+    if (state.time - comm.lastEnemyAt > 9) {
+      comm.lastEnemyAt = state.time;
+      commLine("enemy", entry);
+    }
+    return e;
+  }
+  function enemyShoot(e) {
+    var vz = 58;
+    var t = Math.max(0.4, e.z / vz);
+    // 自機の少し先を狙うが、完全な未来予測にはしないので避けられる
+    var tx = clamp(state.px + state.vx * t * 0.45, -PX_MAX, PX_MAX);
+    var ty = clamp(state.py + state.vy * t * 0.45, PY_MIN, PY_MAX);
+    state.enemyBullets.push({
+      x: e.x, y: e.y, z: e.z - 1,
+      vx: clamp((tx - e.x) / t, -1.15, 1.15),
+      vy: clamp((ty - e.y) / t, -0.85, 0.85),
+      vz: vz
+    });
+    sndEnemyShoot();
+  }
+  function damagePlayer(amount) {
+    if (state.mode !== "playing" || state.invuln > 0) return false;
+    state.hp = Math.max(0, state.hp - amount);
+    state.invuln = 0.85;
+    state.hurt = 0.55;
+    state.shake = Math.max(state.shake, 0.38);
+    spawnParticles(state.px, state.py, 1, 16, ["#ffd166", "#ff6b6b", "#ffffff"], 0.8);
+    sndHit();
+    updateHud();
+    if (state.hp <= 0) { gameOver(); return true; }
+    if (state.hp <= 30 && !comm.lowHpWarned) {
+      comm.lowHpWarned = true;
+      commLine("lowhp");
+    } else if (state.time - comm.lastHitAt > 4) {
+      comm.lastHitAt = state.time;
+      commLine("hit");
+    }
+    return true;
+  }
+  function destroyEnemy(e, byPlayer) {
+    e.dead = true;
+    spawnParticles(e.x, e.y, e.z, e.type === "charger" ? 42 : 30,
+      ["#fff3b0", "#ffb84d", "#ff5a4d", "#9aa5b1"], 1.15);
+    sndExplosion(false);
+    if (byPlayer) {
+      state.kills++;
+      updateHud();
+      if (state.time - comm.lastKillAt > 5) {
+        comm.lastKillAt = state.time;
+        commLine("kill");
+      }
+    }
+  }
+
+  // ---------- バレルロール ----------
+  function startBarrel(dir) {
+    if (state.mode !== "playing" || state.barrelT >= 0) return;
+    state.barrelT = 0;
+    state.barrelDir = dir;
+    state.vx = clamp(state.vx + dir * 0.35, -1.8, 1.8);
+    sndRoll();
+    commLine("barrel");
+  }
+
+  // ---------- 射撃 ----------
+  function fire() {
+    if (state.mode !== "playing" || state.shootCd > 0) return;
+    state.shootCd = 0.14;
+    // 弾は機首の向き（ピッチ・ヨー）へ飛ぶ。ワールドは奥行き(z)だけ
+    // 桁が大きい座標系なので、横・縦の速度は見た目と当たりやすさに
+    // 合わせて縮尺する（上昇中は上へ、機首を向けた側へ逸れていく）
+    var BULLET_VZ = 95;
+    var noseVx = Math.sin(state.yaw) * Math.cos(state.pitch) * 3.0;
+    var noseVy = Math.sin(state.pitch) * 3.0;
+    // 両翼の付け根からツインレーザー。発射位置はロールで回り、
+    // 弾は機首軸の先（z≈90）で交わるよう少し内側へ寄せる
+    var cr = Math.cos(state.rollAngle), sr = Math.sin(state.rollAngle);
+    [-0.38, 0.38].forEach(function (ox) {
+      var oy = -0.04;
+      var gx = ox * cr - oy * sr;
+      var gy = ox * sr + oy * cr;
+      var converge = BULLET_VZ / 87;   // z=3 から z=90 までの時間の逆数
+      state.bullets.push({
+        x: state.px + gx, y: state.py + gy, z: 3,
+        vx: noseVx - gx * converge,
+        vy: noseVy - gy * converge,
+        vz: BULLET_VZ
+      });
+    });
+    sndShoot();
+    // 射撃への反応はたまにだけ（連射で通信が埋まらないよう間隔を空ける）
+    if (state.time - comm.lastFireAt > 8 && Math.random() < 0.22) {
+      comm.lastFireAt = state.time;
+      commLine("fire");
+    }
+  }
+
+  // ---------- 開始／クリア ----------
+  function startGame() {
+    state.mode = "playing";
+    state.px = 0; state.py = 0.1; state.vx = 0; state.vy = 0;
+    state.pitch = 0; state.yaw = 0; state.roll = 0; state.rollAngle = 0;
+    state.barrelT = -1;
+    state.bullets = []; state.shootCd = 0; state.dragPitch = 0;
+    state.enemies = []; state.enemyBullets = []; state.particles = [];
+    state.enemySpawnT = 2.0; state.hp = state.maxHp; state.kills = 0;
+    state.invuln = 0; state.hurt = 0;
+    state.dragTX = 0; state.dragTY = 0.1;
+    document.body.classList.add("playing");
+    state.count = 0; state.time = 0; state.flash = 0; state.shake = 0;
+    comm.active = false; comm.priority = 0; comm.lastFireAt = -99; comm.nextChatAt = 12;
+    comm.lastEnemyAt = -99; comm.lastHitAt = -99; comm.lastKillAt = -99;
+    comm.lastDeflectAt = -99; comm.lowHpWarned = false;
+    commEl.classList.remove("show"); commEl.style.opacity = "";
+    resetRings();
+    titleScreen.classList.add("hidden");
+    clearScreen.classList.add("hidden");
+    overScreen.classList.add("hidden");
+    updateHud();
+    beep(660, 0.12, "sine", 0.1);
+    commLine("start");
+  }
+  function clearGame() {
+    state.mode = "clear";
+    document.body.classList.remove("playing");
+    resultTime.textContent = state.time.toFixed(2) + " 秒";
+    var isBest = (best === null || state.time < best);
+    if (isBest) {
+      best = state.time;
+      try { localStorage.setItem("ring-flight-best-v3", String(best)); } catch (e) {}
+    }
+    bestTime.textContent = (isBest ? "自己ベスト更新！　" : "") + "ベスト " + best.toFixed(2) +
+      " 秒　／　撃破 " + state.kills + "機　／　残りシールド " + Math.ceil(state.hp);
+    clearScreen.classList.remove("hidden");
+    sndClear();
+    commLine("clear");
+  }
+  function gameOver() {
+    if (state.mode !== "playing") return;
+    state.mode = "over";
+    document.body.classList.remove("playing");
+    state.shake = 0.8;
+    spawnParticles(state.px, state.py, 1, 70,
+      ["#fff3b0", "#ffb84d", "#ff5a4d", "#9aa5b1"], 1.5);
+    sndExplosion(true);
+    overResult.textContent = "リング " + state.count + " / " + GOAL;
+    overStats.textContent = "撃破 " + state.kills + "機　／　生存 " + state.time.toFixed(2) + " 秒";
+    overScreen.classList.remove("hidden");
+    commLine("gameover");
+  }
+  document.getElementById("startBtn").addEventListener("click", startGame);
+  document.getElementById("againBtn").addEventListener("click", startGame);
+  document.getElementById("retryBtn").addEventListener("click", startGame);
+
+  function updateHud() {
+    countEl.firstChild.textContent = "リング " + state.count + " / " + GOAL;
+    var d = "";
+    for (var i = 0; i < GOAL; i++) d += (i < state.count ? "●" : "○");
+    dotsEl.textContent = d;
+    timerEl.textContent = state.time.toFixed(2);
+    var hpRate = clamp(state.hp / state.maxHp, 0, 1);
+    shieldFill.style.width = (hpRate * 100) + "%";
+    shieldText.textContent = Math.ceil(state.hp);
+    killsEl.textContent = "撃破 " + state.kills;
+    if (hpRate <= 0.3) shieldEl.classList.add("low"); else shieldEl.classList.remove("low");
+  }
+
+  // ---------- 入力 ----------
+  var keys = {};
+  var lastTapDir = 0, lastTapTime = -1e9;
+  window.addEventListener("keydown", function (e) {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].indexOf(e.key) >= 0) e.preventDefault();
+    keys[e.key.toLowerCase()] = true;
+    if ((e.key === "Enter" || e.key === " ") && state.mode !== "playing") startGame();
+    // 左右キー2回押しでバレルロール
+    if (!e.repeat) {
+      var dir = 0, k = e.key.toLowerCase();
+      if (k === "arrowleft" || k === "a") dir = -1;
+      if (k === "arrowright" || k === "d") dir = 1;
+      if (dir !== 0) {
+        var now = performance.now();
+        if (dir === lastTapDir && now - lastTapTime < 320) {
+          startBarrel(dir);
+          lastTapDir = 0;
+        } else {
+          lastTapDir = dir; lastTapTime = now;
+        }
+      }
+    }
+  });
+  window.addEventListener("keyup", function (e) { keys[e.key.toLowerCase()] = false; });
+
+  // マルチタッチ対応：移動ドラッグとFIREは別々のpointerIdで追跡し、
+  // 撃ちながら移動できるようにする（片方を離してももう片方は続く）
+  var dragging = false, dragPointerId = null, lastTX = 0, lastTY = 0;
+  var flickX = 0, flickY = 0, flickT = 0;
+  var lastFlickDir = 0, lastFlickTime = -1e9;
+  cv.addEventListener("pointerdown", function (e) {
+    if (dragPointerId !== null) return;   // 移動用は最初の1本だけ（2本目で座標が飛ばない）
+    dragPointerId = e.pointerId;
+    dragging = true; lastTX = e.clientX; lastTY = e.clientY;
+    flickX = e.clientX; flickY = e.clientY; flickT = performance.now();
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    // ドラッグは目標位置だけを動かし、機体は傾いてゆっくり追いかける
+    state.dragTX = state.px; state.dragTY = state.py;
+  });
+  window.addEventListener("pointermove", function (e) {
+    if (!dragging || e.pointerId !== dragPointerId || state.mode !== "playing") return;
+    var dx = e.clientX - lastTX, dy = e.clientY - lastTY;
+    lastTX = e.clientX; lastTY = e.clientY;
+    state.dragTX = clamp(state.dragTX + dx / (W * 0.45), -PX_MAX, PX_MAX);
+    state.dragTY = clamp(state.dragTY - dy / (H * 0.45), PY_MIN, PY_MAX);
+    state.dragPitch = clamp(-dy * 0.05, -1, 1);   // ドラッグでも機首が大きく上下する
+  });
+  function pointerEnd(e) {
+    if (!e || e.pointerId !== dragPointerId) return;   // FIRE側を離しても移動は終わらない
+    if (dragging && state.mode === "playing" && typeof e.clientX === "number") {
+      // 左右フリック2回でバレルロール（移動用タッチだけで判定）
+      var dx = e.clientX - flickX, dy = e.clientY - flickY;
+      var dt = performance.now() - flickT;
+      if (Math.abs(dx) > 70 && dt < 280 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        var dir = dx > 0 ? 1 : -1, now = performance.now();
+        if (dir === lastFlickDir && now - lastFlickTime < 500) {
+          startBarrel(dir);
+          lastFlickDir = 0;
+        } else {
+          lastFlickDir = dir; lastFlickTime = now;
+        }
+      }
+    }
+    dragging = false;
+    dragPointerId = null;
+  }
+  window.addEventListener("pointerup", pointerEnd);
+  window.addEventListener("pointercancel", pointerEnd);
+  var fireHeld = false;
+  var firePointerIds = {};   // FIREを押している指（複数可）
+  function updateFireHeld() {
+    fireHeld = Object.keys(firePointerIds).length > 0;
+  }
+  function fireEnd(e) {
+    if (e && firePointerIds[e.pointerId]) {
+      delete firePointerIds[e.pointerId];
+      updateFireHeld();
+    }
+  }
+  var fireBtn = document.getElementById("fireBtn");
+  fireBtn.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); e.stopPropagation();
+    firePointerIds[e.pointerId] = true;
+    updateFireHeld();
+    try { fireBtn.setPointerCapture(e.pointerId); } catch (err) {}
+    fire();
+  });
+  ["pointerup", "pointercancel"].forEach(function (ev) {
+    fireBtn.addEventListener(ev, fireEnd);
+    window.addEventListener(ev, fireEnd);   // ボタン外で離しても確実に止まる
+  });
+
+  var padPrevA = false, padPrevLB = false, padPrevRB = false;
+  function pollPad() {
+    var input = { x: 0, y: 0, fire: false };
+    try {
+      var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      for (var i = 0; i < pads.length; i++) {
+        var p = pads[i];
+        if (!p || !p.connected) continue;
+        var ax = p.axes[0] || 0, ay = p.axes[1] || 0;
+        if (Math.abs(ax) > 0.18) input.x = ax;
+        // 左スティックの上下は飛行機式に逆転（倒すと下降、引くと上昇）
+        if (Math.abs(ay) > 0.18) input.y = ay;
+        // 十字キー
+        if (p.buttons[14] && p.buttons[14].pressed) input.x = -1;
+        if (p.buttons[15] && p.buttons[15].pressed) input.x = 1;
+        if (p.buttons[12] && p.buttons[12].pressed) input.y = 1;
+        if (p.buttons[13] && p.buttons[13].pressed) input.y = -1;
+        var a = (p.buttons[0] && p.buttons[0].pressed) || (p.buttons[9] && p.buttons[9].pressed);
+        if (a && !padPrevA && state.mode !== "playing") startGame();
+        padPrevA = !!a;
+        // A／Bボタンで射撃（プレイ中）
+        if ((p.buttons[0] && p.buttons[0].pressed) ||
+            (p.buttons[1] && p.buttons[1].pressed)) input.fire = true;
+        // LB／RBでバレルロール
+        var lb = !!(p.buttons[4] && p.buttons[4].pressed);
+        var rb = !!(p.buttons[5] && p.buttons[5].pressed);
+        if (lb && !padPrevLB) startBarrel(-1);
+        if (rb && !padPrevRB) startBarrel(1);
+        padPrevLB = lb; padPrevRB = rb;
+        break;
+      }
+    } catch (e) {}
+    return input;
+  }
+  function keyInput() {
+    var x = 0, y = 0;
+    if (keys["arrowleft"] || keys["a"]) x -= 1;
+    if (keys["arrowright"] || keys["d"]) x += 1;
+    if (keys["arrowup"] || keys["w"]) y += 1;
+    if (keys["arrowdown"] || keys["s"]) y -= 1;
+    return { x: x, y: y };
+  }
+
+  // ---------- 更新 ----------
+  function easeInOut(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+  function step(dt, input) {
+    state.t += dt;
+    updateComm(dt);
+    if (state.flash > 0) state.flash -= dt;
+    if (state.shake > 0) state.shake -= dt;
+    if (state.invuln > 0) state.invuln -= dt;
+    if (state.hurt > 0) state.hurt -= dt;
+
+    if (state.mode === "playing") {
+      state.time += dt;
+      // ---- 移動：水平に横滑りせず、機体が斜めに傾いてからその方向へ進む ----
+      // 目標速度（ゆっくりめ）。ドラッグ中は指の目標位置へ向かう速度にする
+      var VX_MAX = 1.4, VY_MAX = 1.05;
+      var desVx = dragging
+        ? clamp((state.dragTX - state.px) * 3.2, -VX_MAX, VX_MAX)
+        : input.x * VX_MAX;
+      var desVy = dragging
+        ? clamp((state.dragTY - state.py) * 3.2, -VY_MAX, VY_MAX)
+        : input.y * VY_MAX;
+      // 姿勢の目標：目標速度ぶん傾き続け、速度差ぶんさらに傾く。
+      // 入力を離すと目標速度0との差で逆向きに傾いて減速する
+      var rollT = clamp(-(desVx * 0.45 + (desVx - state.vx) * 0.40), -0.95, 0.95);
+      var pitchT = clamp(desVy * 0.75 + (desVy - state.vy) * 0.55 +
+        state.dragPitch * 0.40, -1.02, 1.02);
+      state.dragPitch *= Math.max(0, 1 - 6 * dt);
+      var yawT = clamp(state.vx * 0.25, -0.45, 0.45);   // 機首は進む方向へ向く
+      state.roll += (rollT - state.roll) * Math.min(1, 8 * dt);
+      state.pitch += (pitchT - state.pitch) * Math.min(1, 9 * dt);
+      state.yaw += (yawT - state.yaw) * Math.min(1, 5 * dt);
+      // 加速度は傾きから生まれる（バンクで横へ、ピッチで上下へ）＋空気抵抗
+      state.vx += (-Math.sin(state.roll) * 3.2 - state.vx * 1.35) * dt;
+      state.vy += (Math.sin(state.pitch) * 2.2 - state.vy * 1.4) * dt;
+      state.vx = clamp(state.vx, -1.8, 1.8);
+      state.vy = clamp(state.vy, -1.35, 1.35);
+      state.px = clamp(state.px + state.vx * dt, -PX_MAX, PX_MAX);
+      state.py = clamp(state.py + state.vy * dt, PY_MIN, PY_MAX);
+      if ((state.px >= PX_MAX && state.vx > 0) || (state.px <= -PX_MAX && state.vx < 0)) state.vx = 0;
+      if ((state.py >= PY_MAX && state.vy > 0) || (state.py <= PY_MIN && state.vy < 0)) state.vy = 0;
+      // 射撃：スペース／Z、FIREボタン、パッドA／B（押しっぱなし連射）
+      if (state.shootCd > 0) state.shootCd -= dt;
+      if (keys[" "] || keys["z"] || fireHeld || input.fire) fire();
+
+      var speed = 32 + state.count * 0.5;
+      state.dist += speed * dt;
+      moveWorld(dt, speed, true);
+      timerEl.textContent = state.time.toFixed(2);
+      if (state.mode === "playing" && !comm.active && state.time >= comm.nextChatAt) {
+        commLine("chat");
+      }
+    } else if (state.mode === "over") {
+      // 撃墜後は機体が回りながら落ちていく
+      state.dist += 8 * dt;
+      state.py = Math.max(PY_MIN - 0.35, state.py - dt * 0.28);
+      state.pitch = Math.max(-1.0, state.pitch - dt * 0.7);
+      state.roll += dt * 2.4;
+      if (Math.random() < dt * 18) {
+        spawnParticles(state.px + rand(-0.25, 0.25), state.py + rand(-0.12, 0.18), 1,
+          2, ["#ffb84d", "#777777", "#333333"], 0.35);
+      }
+      moveWorld(dt, 8, false);
+    } else {
+      // タイトル／クリア画面：ゆっくり流れる背景＋自機はふわふわ
+      state.dist += 14 * dt;
+      state.px = Math.sin(state.t * 0.5) * 0.25;
+      state.py = 0.1 + Math.sin(state.t * 0.8) * 0.08;
+      state.pitch = Math.sin(state.t * 0.8 + 0.4) * 0.10;
+      state.roll = -Math.cos(state.t * 0.5) * 0.22;
+      state.yaw = Math.cos(state.t * 0.5) * 0.10;
+      moveWorld(dt, 14, false);
+    }
+
+    // バレルロール進行（回転中も操作は効く）
+    if (state.barrelT >= 0) {
+      state.barrelT += dt / 0.7;
+      if (state.barrelT >= 1) state.barrelT = -1;
+    }
+    var barrelAngle = state.barrelT >= 0
+      ? -state.barrelDir * Math.PI * 2 * easeInOut(Math.min(state.barrelT, 1))
+      : 0;
+    state.rollAngle = state.roll + barrelAngle;
+  }
+
+  function moveWorld(dt, speed, judge) {
+    var i, r;
+    for (i = 0; i < state.rings.length; i++) {
+      r = state.rings[i];
+      var prevZ = r.z;
+      r.z -= speed * dt;
+      if (judge && r.st === "wait" && prevZ > 0 && r.z <= 0) {
+        var dx = state.px - r.x, dy = state.py - r.y;
+        if (Math.sqrt(dx * dx + dy * dy) < RING_R) {
+          r.st = "pass";
+          state.count++;
+          state.hp = Math.min(state.maxHp, state.hp + 8);
+          if (state.hp > 35) comm.lowHpWarned = false;
+          state.flash = 0.9;
+          state.flashText = state.count + " / " + GOAL;
+          updateHud();
+          if (state.count >= GOAL) { clearGame(); }
+          else { sndPass(); commLine("pass"); }
+        } else {
+          r.st = "miss";
+          state.shake = 0.25;
+          sndMiss();
+          commLine("miss");
+        }
+      }
+    }
+    // 過ぎ去ったリングを消して奥に補充
+    state.rings = state.rings.filter(function (r) { return r.z > -10; });
+    while (state.rings.length < 9) {
+      var last = state.rings[state.rings.length - 1];
+      var p = nextRingPos(last);
+      state.rings.push({ x: p.x, y: p.y, z: last.z + RING_GAP, st: "wait" });
+    }
+    // ---- 戦闘 ----
+    if (judge && state.mode === "playing") {
+      state.enemySpawnT -= dt;
+      var maxEnemies = state.count >= 5 ? 4 : 3;
+      if (state.enemySpawnT <= 0 && state.enemies.length < maxEnemies) {
+        spawnEnemy();
+        state.enemySpawnT = Math.max(1.55, 2.45 - state.count * 0.09) * rand(0.85, 1.2);
+      }
+    }
+    // 敵機：奥から手前へ飛んでくる。上下左右から来た敵は斜めに横切る
+    for (i = 0; i < state.enemies.length; i++) {
+      var e = state.enemies[i];
+      e.prevZ = e.z;
+      var ownSpeed = e.type === "charger" ? 21 : (e.type === "weaver" ? 15 : 17);
+      e.z -= (speed + ownSpeed) * dt;
+      if (e.flash > 0) e.flash -= dt;
+      if (e.type === "charger") {
+        // 追跡機は入ってきた勢いを少しずつ殺して、自機へ寄っていく
+        var damp = Math.max(0, 1 - 0.55 * dt);
+        e.vx *= damp; e.vy *= damp;
+      }
+      if (e.type === "weaver") {
+        var oldX = e.x;
+        e.baseX += e.vx * dt;
+        e.baseY += e.vy * dt;
+        e.x = e.baseX + Math.sin(state.t * 2.5 + e.phase) * 0.55;
+        e.y = e.baseY;
+        e.bank = clamp((e.x - oldX) / Math.max(dt, 0.001) * -0.35, -0.8, 0.8);
+      } else {
+        e.x += e.vx * dt;
+        e.y += e.vy * dt;
+        if (e.type === "charger" && judge && e.z < 145) {
+          e.x += clamp(state.px - e.x, -1, 1) * dt * 0.38;
+          e.y += clamp(state.py - e.y, -1, 1) * dt * 0.28;
+          e.bank = clamp((state.px - e.x) * -0.35 - e.vx * 0.12, -0.8, 0.8);
+        } else {
+          // 横切る方向へ機体を傾ける
+          var bankT = clamp(-e.vx * 0.22, -0.8, 0.8);
+          e.bank += (bankT - e.bank) * Math.min(1, 5 * dt);
+        }
+      }
+      // 画面の外にいる間は撃たない（見えない所から狙われないように）
+      if (judge && state.mode === "playing" && e.z > 42 && e.z < 155 &&
+          Math.abs(e.x) < 2.8 && e.y > -1.8 && e.y < 2.0) {
+        e.fireCd -= dt;
+        if (e.fireCd <= 0) {
+          enemyShoot(e);
+          e.fireCd = rand(1.7, 2.9) - Math.min(0.35, state.count * 0.025);
+        }
+      }
+      // 自機との衝突
+      if (judge && state.mode === "playing" && !e.dead && e.prevZ > 0 && e.z <= 0) {
+        var cdx = state.px - e.x, cdy = state.py - e.y;
+        if (Math.sqrt(cdx * cdx + cdy * cdy) < 0.55) {
+          destroyEnemy(e, false);
+          damagePlayer(20);
+        }
+      }
+    }
+    state.enemies = state.enemies.filter(function (e) { return !e.dead && e.z > -9; });
+
+    // 自機の弾：機首の向きへ飛び、敵に当たる
+    for (i = 0; i < state.bullets.length; i++) {
+      var b = state.bullets[i];
+      b.prevX = b.x; b.prevY = b.y; b.prevZ = b.z;
+      b.x += (b.vx || 0) * dt;
+      b.y += (b.vy || 0) * dt;
+      b.z += (b.vz || 95) * dt;
+      if (!judge || b.dead) continue;
+      for (var j = 0; j < state.enemies.length; j++) {
+        var en = state.enemies[j];
+        if (en.dead) continue;
+        // 敵とすれ違う瞬間の弾の位置で判定する（斜めに飛ぶため）
+        var prevRel = b.prevZ - en.prevZ, curRel = b.z - en.z;
+        if (prevRel > 2 || curRel < -2) continue;
+        var ct = (curRel - prevRel) > 0
+          ? clamp(-prevRel / (curRel - prevRel), 0, 1) : 1;
+        var bx = b.prevX + (b.x - b.prevX) * ct;
+        var by = b.prevY + (b.y - b.prevY) * ct;
+        var bdx = bx - en.x, bdy = by - en.y;
+        if (Math.sqrt(bdx * bdx + bdy * bdy) < 0.58) {
+          b.dead = true;
+          en.hp--;
+          en.flash = 0.12;
+          spawnParticles(en.x, en.y, en.z, 7, ["#ffffff", "#ffd166", "#ff8a5c"], 0.65);
+          if (en.hp <= 0) destroyEnemy(en, true);
+          else beep(980, 0.07, "square", 0.045);
+          break;
+        }
+      }
+    }
+    state.bullets = state.bullets.filter(function (b) {
+      return !b.dead && b.z < 240 && Math.abs(b.x) < 5 && b.y > -3.5 && b.y < 3.5;
+    });
+    state.enemies = state.enemies.filter(function (e) { return !e.dead && e.z > -9; });
+
+    // 敵弾：自機へ向かってくる。ローリング中は弾ける
+    for (i = 0; i < state.enemyBullets.length; i++) {
+      var eb = state.enemyBullets[i];
+      eb.prevZ = eb.z;
+      eb.x += eb.vx * dt; eb.y += eb.vy * dt; eb.z -= eb.vz * dt;
+      if (judge && state.mode === "playing" && !eb.dead && eb.prevZ > 0 && eb.z <= 0) {
+        var edx = state.px - eb.x, edy = state.py - eb.y;
+        if (Math.sqrt(edx * edx + edy * edy) < 0.36) {
+          eb.dead = true;
+          if (state.barrelT >= 0) {
+            spawnParticles(state.px, state.py, 1, 14, ["#b9f3ff", "#ffffff", "#7df0ff"], 0.9);
+            sndDeflect();
+            if (state.time - comm.lastDeflectAt > 6) {
+              comm.lastDeflectAt = state.time;
+              commLine("deflect");
+            }
+          } else {
+            damagePlayer(11);
+          }
+        }
+      }
+    }
+    state.enemyBullets = state.enemyBullets.filter(function (b) {
+      return !b.dead && b.z > -8;
+    });
+    // 爆発などの破片
+    for (i = 0; i < state.particles.length; i++) {
+      var pt = state.particles[i];
+      pt.life -= dt;
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.z += (pt.vz - speed * 0.35) * dt;
+      pt.vy -= dt * 0.35; pt.rot += pt.vr * dt;
+    }
+    state.particles = state.particles.filter(function (pt) { return pt.life > 0 && pt.z > -8; });
+    for (i = 0; i < state.stars.length; i++) {
+      var s = state.stars[i];
+      s.z -= speed * dt;
+      if (s.z < 2) { s.z += 300; s.x = rand(-7, 7); s.y = rand(-3.6, 3.6); }
+    }
+  }
+
+  // ---------- 描画 ----------
+  function project(x, y, z) {
+    var camX = state.px * 0.45, camY = state.py * 0.35;
+    var S0 = H * 0.42;
+    var s = S0 * 18 / (z + 18);
+    return {
+      x: W / 2 + (x - camX) * s,
+      y: H * 0.62 - (y - camY) * s * 0.85,
+      s: s
+    };
+  }
+  function poly(pts, fill, stroke) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+
+  function drawBackground() {
+    var camX = state.px * 0.45, camY = state.py * 0.35;
+    // 深宇宙のグラデーション
+    var sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#04061a");
+    sky.addColorStop(0.45, "#0a1440");
+    sky.addColorStop(0.75, "#12255e");
+    sky.addColorStop(1, "#0a1030");
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    // 星雲（ぼんやりした色の雲、視差あり）
+    nebula(W * 0.22 - camX * 26, H * 0.30 + camY * 18, H * 0.42, "120,70,220");
+    nebula(W * 0.85 - camX * 18, H * 0.72 + camY * 14, H * 0.36, "30,160,200");
+    nebula(W * 0.55 - camX * 34, H * 0.12 + camY * 22, H * 0.30, "220,80,160");
+    // 遠くの惑星（輪付き）
+    drawPlanet(W * 0.79 - camX * 40, H * 0.21 + camY * 26, H * 0.145);
+    // 小さな月
+    var mx = W * 0.13 - camX * 52, my = H * 0.16 + camY * 30, mr = H * 0.035;
+    ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2);
+    ctx.fillStyle = "#d8deea"; ctx.fill();
+    ctx.beginPath(); ctx.arc(mx - mr * 0.35, my - mr * 0.2, mr * 0.22, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(150,160,185,0.7)"; ctx.fill();
+    ctx.beginPath(); ctx.arc(mx + mr * 0.3, my + mr * 0.35, mr * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function nebula(x, y, r, rgb) {
+    var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, "rgba(" + rgb + ",0.20)");
+    g.addColorStop(0.6, "rgba(" + rgb + ",0.08)");
+    g.addColorStop(1, "rgba(" + rgb + ",0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  function drawPlanet(x, y, r) {
+    // 輪（奥側）
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(-0.32);
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 1.85, r * 0.42, 0, Math.PI, Math.PI * 2);
+    ctx.strokeStyle = "rgba(190,215,245,0.55)"; ctx.lineWidth = r * 0.16; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 1.55, r * 0.34, 0, Math.PI, Math.PI * 2);
+    ctx.strokeStyle = "rgba(150,190,235,0.45)"; ctx.lineWidth = r * 0.10; ctx.stroke();
+    ctx.restore();
+    // 本体（縞模様＋陰影）
+    var g = ctx.createRadialGradient(x - r * 0.45, y - r * 0.45, r * 0.1, x, y, r * 1.15);
+    g.addColorStop(0, "#a8e0f0");
+    g.addColorStop(0.45, "#4a9fd8");
+    g.addColorStop(0.8, "#2563a8");
+    g.addColorStop(1, "#122f5e");
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+    var bands = ["rgba(255,255,255,0.20)", "rgba(20,70,140,0.25)", "rgba(255,255,255,0.14)",
+                 "rgba(20,70,140,0.20)", "rgba(255,220,180,0.16)"];
+    for (var i = 0; i < bands.length; i++) {
+      ctx.fillStyle = bands[i];
+      ctx.fillRect(x - r, y - r + (i * 2 * r / bands.length), r * 2, r * 0.20);
+    }
+    ctx.restore();
+    // 輪（手前側）
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(-0.32);
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 1.85, r * 0.42, 0, 0, Math.PI);
+    ctx.strokeStyle = "rgba(210,232,252,0.75)"; ctx.lineWidth = r * 0.16; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 1.55, r * 0.34, 0, 0, Math.PI);
+    ctx.strokeStyle = "rgba(170,205,245,0.6)"; ctx.lineWidth = r * 0.10; ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawStars() {
+    var speed = state.mode === "playing" ? 32 + state.count * 0.5 : 14;
+    ctx.lineCap = "round";
+    for (var i = 0; i < state.stars.length; i++) {
+      var s = state.stars[i];
+      var p = project(s.x, s.y, s.z);
+      if (p.x < -60 || p.x > W + 60 || p.y < -60 || p.y > H + 60) continue;
+      var tw = 0.75 + Math.sin(state.t * 3 + s.tw) * 0.25;
+      var a = clamp(1.15 - s.z / 300, 0.15, 1) * tw;
+      var r = Math.max(0.6, s.s * p.s * 0.012);
+      // 流れる星の尾（速度感）
+      var q = project(s.x, s.y, s.z + speed * 0.14);
+      ctx.beginPath();
+      ctx.moveTo(q.x, q.y); ctx.lineTo(p.x, p.y);
+      ctx.strokeStyle = "rgba(" + s.c + "," + (a * 0.75) + ")";
+      ctx.lineWidth = r;
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.8, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(" + s.c + "," + a + ")";
+      ctx.fill();
+    }
+  }
+
+  function shadeRgb(rgb, f) {
+    return "rgb(" + Math.min(255, Math.round(rgb[0] * f)) + "," +
+      Math.min(255, Math.round(rgb[1] * f)) + "," +
+      Math.min(255, Math.round(rgb[2] * f)) + ")";
+  }
+
+  function drawRings() {
+    var sorted = state.rings.slice().sort(function (a, b) { return b.z - a.z; });
+    var SEG = 12;   // 12角形のカクカクした輪
+    for (var i = 0; i < sorted.length; i++) {
+      var r = sorted[i];
+      if (r.z < -4) continue;
+      var p = project(r.x, r.y, Math.max(r.z, 0));
+      var rx = RING_R * p.s, ry = rx * 0.85;
+      if (rx < 1.5) continue;
+      var isNext = (r.st === "wait" && state.rings.every(function (o) {
+        return o === r || o.st !== "wait" || o.z >= r.z;
+      }));
+      var base, alpha = 1;
+      if (r.st === "pass") base = [55, 214, 122];
+      else if (r.st === "miss") { base = [150, 162, 180]; alpha = 0.75; }
+      else if (isNext) {
+        var pulse = 0.85 + Math.sin(state.t * 6) * 0.15;
+        base = [255, 205, 40]; alpha = pulse;
+      } else base = [255, 150, 60];
+      var lw = Math.max(3, rx * (isNext ? 0.20 : 0.17));
+      var inner = Math.max(rx - lw, rx * 0.55);
+      var innerY = inner * 0.85;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      // 面ごとに陰影をつけた12角形の輪
+      for (var k = 0; k < SEG; k++) {
+        var a0 = (k / SEG) * Math.PI * 2 - Math.PI / 2;
+        var a1 = ((k + 1) / SEG) * Math.PI * 2 - Math.PI / 2;
+        var mid = (a0 + a1) / 2;
+        // 左上からの光で面の明るさを変える
+        var bright = 0.62 + 0.55 * Math.max(0, Math.cos(mid + Math.PI * 0.75));
+        var pts = [
+          [p.x + Math.cos(a0) * rx, p.y + Math.sin(a0) * ry],
+          [p.x + Math.cos(a1) * rx, p.y + Math.sin(a1) * ry],
+          [p.x + Math.cos(a1) * inner, p.y + Math.sin(a1) * innerY],
+          [p.x + Math.cos(a0) * inner, p.y + Math.sin(a0) * innerY]
+        ];
+        poly(pts, shadeRgb(base, bright), "rgba(40,25,5,0.45)");
+      }
+      // 内側のハイライト（12角形）
+      ctx.beginPath();
+      for (var m = 0; m <= SEG; m++) {
+        var aa = (m / SEG) * Math.PI * 2 - Math.PI / 2;
+        var hx = p.x + Math.cos(aa) * inner, hy = p.y + Math.sin(aa) * innerY;
+        if (m === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
+      }
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.lineWidth = Math.max(1.2, lw * 0.16);
+      ctx.stroke();
+      ctx.restore();
+      // 次のリングに目印の矢印
+      if (isNext && state.mode === "playing" && r.z > 6) {
+        var ay = p.y - ry - 14 - Math.sin(state.t * 6) * 4;
+        poly([[p.x - 10, ay - 12], [p.x + 10, ay - 12], [p.x, ay]], "#ffe066", "#b7791f");
+      }
+    }
+  }
+
+  // ---------- 自機3Dモデル ----------
+  // 座標系：x右、y上、z前方（機首が+z）。頂点＋面のポリゴンで構成
+  var V = [], F = [];
+  function vtx(x, y, z) { V.push([x, y, z]); return V.length - 1; }
+  function face(idx, rgb, glow) { F.push({ idx: idx, rgb: rgb, glow: !!glow }); }
+  (function buildPlane() {
+    var RED = [214, 58, 47], GRAY_L = [201, 207, 214], GRAY = [154, 165, 177],
+        GRAY_D = [110, 120, 132], BLUE = [46, 111, 183], BLUE_L = [74, 144, 217],
+        WING_T = [195, 204, 214], WING_B = [126, 136, 148];
+    // 胴体の断面（z, 頂点, 肩, 脇, 底）
+    var nose = vtx(0, 0.02, 1.75);
+    var sec = [
+      { z: 1.0,  top: 0.15, shX: 0.08, shY: 0.12, sideX: 0.15, sideY: 0.00, bot: -0.11 },
+      { z: 0.1,  top: 0.21, shX: 0.11, shY: 0.17, sideX: 0.23, sideY: 0.02, bot: -0.16 },
+      { z: -0.85, top: 0.15, shX: 0.09, shY: 0.12, sideX: 0.17, sideY: 0.00, bot: -0.12 }
+    ];
+    var S = sec.map(function (s) {
+      return {
+        top: vtx(0, s.top, s.z),
+        shL: vtx(-s.shX, s.shY, s.z), shR: vtx(s.shX, s.shY, s.z),
+        sideL: vtx(-s.sideX, s.sideY, s.z), sideR: vtx(s.sideX, s.sideY, s.z),
+        bot: vtx(0, s.bot, s.z)
+      };
+    });
+    // 機首まわり
+    face([nose, S[0].top, S[0].shL], RED);
+    face([nose, S[0].shR, S[0].top], RED);
+    face([nose, S[0].shL, S[0].sideL], GRAY_L);
+    face([nose, S[0].sideR, S[0].shR], GRAY_L);
+    face([nose, S[0].sideL, S[0].bot], GRAY_D);
+    face([nose, S[0].bot, S[0].sideR], GRAY_D);
+    // 胴体（断面間）：中央の赤帯＋グレー
+    for (var i = 0; i < S.length - 1; i++) {
+      var a = S[i], b = S[i + 1];
+      face([a.top, b.top, b.shL, a.shL], RED);
+      face([a.top, a.shR, b.shR, b.top], RED);
+      face([a.shL, b.shL, b.sideL, a.sideL], GRAY_L);
+      face([a.shR, a.sideR, b.sideR, b.shR], GRAY_L);
+      face([a.sideL, b.sideL, b.bot, a.bot], GRAY_D);
+      face([a.sideR, a.bot, b.bot, b.sideR], GRAY_D);
+    }
+    // 尾部キャップ
+    var tailC = vtx(0, 0.01, -0.98);
+    var L = S[S.length - 1];
+    face([L.top, tailC, L.shL], RED);
+    face([L.top, L.shR, tailC], RED);
+    face([L.shL, tailC, L.sideL], GRAY);
+    face([L.shR, L.sideR, tailC], GRAY);
+    face([L.sideL, tailC, L.bot], GRAY_D);
+    face([L.sideR, L.bot, tailC], GRAY_D);
+
+    // キャノピー（青い隆起）
+    var cF = vtx(0, 0.17, 0.92), cB = vtx(0, 0.23, -0.38);
+    var c1L = vtx(-0.09, 0.16, 0.55), c1R = vtx(0.09, 0.16, 0.55), c1T = vtx(0, 0.31, 0.55);
+    var c2L = vtx(-0.10, 0.18, -0.10), c2R = vtx(0.10, 0.18, -0.10), c2T = vtx(0, 0.34, -0.10);
+    face([cF, c1T, c1L], BLUE_L); face([cF, c1R, c1T], BLUE_L);
+    face([c1L, c1T, c2T, c2L], BLUE); face([c1R, c2R, c2T, c1T], BLUE);
+    face([c2L, c2T, cB], BLUE); face([c2R, cB, c2T], BLUE);
+
+    // 主翼（左右に大きく広がった細長い翼、厚みあり）＋翼端の青い小翼
+    [-1, 1].forEach(function (sg) {
+      var rLE = vtx(sg * 0.16, 0.00, 0.55), tLE = vtx(sg * 1.95, -0.03, -0.20);
+      var tTE = vtx(sg * 1.80, -0.03, -0.62), rTE = vtx(sg * 0.18, 0.00, -0.60);
+      var rLEb = vtx(sg * 0.16, -0.06, 0.55), tLEb = vtx(sg * 1.95, -0.09, -0.20);
+      var tTEb = vtx(sg * 1.80, -0.09, -0.62), rTEb = vtx(sg * 0.18, -0.06, -0.60);
+      face([rLE, tLE, tTE, rTE], WING_T);                 // 上面
+      face([rLEb, rTEb, tTEb, tLEb], WING_B);             // 下面
+      face([rLE, rLEb, tLEb, tLE], GRAY);                 // 前縁
+      face([tLE, tLEb, tTEb, tTE], GRAY_D);               // 翼端
+      face([rTE, tTE, tTEb, rTEb], GRAY_D);               // 後縁
+      // 翼端の青い小翼（上に立つ）
+      var f1 = vtx(sg * 1.88, -0.02, -0.22), f2 = vtx(sg * 1.76, -0.02, -0.60);
+      var f3 = vtx(sg * 1.80, 0.40, -0.58), f4 = vtx(sg * 1.86, 0.22, -0.34);
+      face([f1, f2, f3, f4], BLUE);
+      // 水平尾翼
+      var h1 = vtx(sg * 0.14, 0.02, -0.55), h2 = vtx(sg * 0.72, 0.04, -0.95);
+      var h3 = vtx(sg * 0.62, 0.04, -1.08), h4 = vtx(sg * 0.14, 0.02, -0.95);
+      var h1b = vtx(sg * 0.14, -0.03, -0.55), h2b = vtx(sg * 0.72, -0.01, -0.95);
+      var h3b = vtx(sg * 0.62, -0.01, -1.08), h4b = vtx(sg * 0.14, -0.03, -0.95);
+      face([h1, h2, h3, h4], WING_T);
+      face([h1b, h4b, h3b, h2b], WING_B);
+      face([h1, h1b, h2b, h2], GRAY);
+    });
+
+    // 青い垂直尾翼（中央）
+    var v1 = vtx(0, 0.14, -0.25), v2 = vtx(0, 0.62, -0.80), v3 = vtx(0, 0.13, -0.92);
+    face([v1, v2, v3], BLUE);
+    var v1b = vtx(0, 0.30, -0.48), v2b = vtx(0, 0.62, -0.80), v3b = vtx(0, 0.30, -0.86);
+    face([v1b, v2b, v3b], BLUE_L);
+  })();
+
+  function drawPlane() {
+    var camX = state.px * 0.45, camY = state.py * 0.35;
+    var S0 = H * 0.42;
+    var sx = W / 2 + (state.px - camX) * S0;
+    var sy = H * 0.62 - (state.py - camY) * S0 * 0.85 + Math.sin(state.t * 7) * 2;
+    if (state.shake > 0) { sx += rand(-4, 4); sy += rand(-3, 3); }
+    var s = Math.min(W, H) * 0.16;   // 機体サイズ
+    var D = 6;                       // カメラ距離（透視の強さ）
+
+    // 姿勢：ロール→ピッチ→ヨーの順に回転（ピッチは少し上から見る基準角つき）
+    var roll = state.rollAngle;
+    var pitch = state.pitch - 0.14;
+    var yaw = state.yaw;
+    var cr = Math.cos(roll), sr = Math.sin(roll);
+    var cp = Math.cos(pitch), sp = Math.sin(pitch);
+    var cy = Math.cos(yaw), syaw = Math.sin(yaw);
+    function rot(p) {
+      var x = p[0], y = p[1], z = p[2], t;
+      // ロール（z軸）：右バンクで右翼が下がる
+      t = x * cr - y * sr; y = x * sr + y * cr; x = t;
+      // ピッチ（x軸）：pitch>0で機首が上がる
+      t = y * cp + z * sp; z = -y * sp + z * cp; y = t;
+      // ヨー（y軸）：yaw>0で機首が右を向く
+      t = x * cy + z * syaw; z = -x * syaw + z * cy; x = t;
+      return [x, y, z];
+    }
+    function proj(p) {
+      var k = s * D / (D + p[2]);
+      return [sx + p[0] * k, sy - p[1] * k];
+    }
+
+    // エンジン炎（機体と一緒に回転する円錐）
+    var flameLen = 0.55 + Math.random() * 0.4;
+    var flameFaces = [];
+    (function () {
+      var base = [[0.11, 0, -0.95], [0, 0.09, -0.95], [-0.11, 0, -0.95], [0, -0.09, -0.95]];
+      var tip = [0, 0, -0.95 - flameLen];
+      var base2 = [[0.06, 0, -0.95], [0, 0.05, -0.95], [-0.06, 0, -0.95], [0, -0.05, -0.95]];
+      var tip2 = [0, 0, -0.95 - flameLen * 0.6];
+      for (var i = 0; i < 4; i++) {
+        flameFaces.push({ pts: [base[i], base[(i + 1) % 4], tip], rgb: [255, 140, 40], glow: true, a: 0.85 });
+        flameFaces.push({ pts: [base2[i], base2[(i + 1) % 4], tip2], rgb: [255, 220, 120], glow: true, a: 0.95 });
+      }
+    })();
+
+    // 全面を回転・投影し、奥行き順（遠い順）に描く
+    var light = [-0.45, 0.75, -0.55];   // 左上・後方からの光
+    var ll = Math.sqrt(light[0] * light[0] + light[1] * light[1] + light[2] * light[2]);
+    light = [light[0] / ll, light[1] / ll, light[2] / ll];
+    var drawList = [];
+    function pushFace(pts3, rgb, glow, alpha) {
+      var rp = pts3.map(rot);
+      var zSum = 0;
+      rp.forEach(function (p) { zSum += p[2]; });
+      // 面の法線で陰影（カメラ向きに揃える）
+      var u = [rp[1][0] - rp[0][0], rp[1][1] - rp[0][1], rp[1][2] - rp[0][2]];
+      var w = [rp[2][0] - rp[0][0], rp[2][1] - rp[0][1], rp[2][2] - rp[0][2]];
+      var n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      var nl = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1;
+      n = [n[0] / nl, n[1] / nl, n[2] / nl];
+      if (n[2] > 0) n = [-n[0], -n[1], -n[2]];
+      var dot = Math.max(0, n[0] * light[0] + n[1] * light[1] + n[2] * light[2]);
+      var bright = glow ? 1 : 0.52 + 0.62 * dot;
+      drawList.push({
+        pts: rp.map(proj), z: zSum / rp.length,
+        fill: shadeRgb(rgb, bright), glow: glow, alpha: alpha || 1
+      });
+    }
+    flameFaces.forEach(function (f) { pushFace(f.pts, f.rgb, true, f.a); });
+    F.forEach(function (f) {
+      pushFace(f.idx.map(function (i) { return V[i]; }), f.rgb, f.glow, 1);
+    });
+    drawList.sort(function (a, b) { return b.z - a.z; });
+    drawList.forEach(function (d) {
+      ctx.save();
+      ctx.globalAlpha = d.alpha;
+      poly(d.pts, d.fill, d.glow ? null : "rgba(15,25,50,0.45)");
+      ctx.restore();
+    });
+  }
+
+  function drawEnemies() {
+    var sorted = state.enemies.slice().sort(function (a, b) { return b.z - a.z; });
+    for (var i = 0; i < sorted.length; i++) {
+      var e = sorted[i];
+      if (e.z < -3) continue;
+      var p = project(e.x, e.y, Math.max(e.z, 0));
+      var u = Math.max(1.2, p.s * (e.type === "charger" ? 0.52 : 0.44));
+      if (u < 2) continue;
+      var body = e.type === "weaver" ? [151, 82, 220] :
+        (e.type === "charger" ? [190, 38, 48] : [232, 116, 44]);
+      var dark = e.type === "weaver" ? [92, 42, 145] :
+        (e.type === "charger" ? [105, 20, 32] : [145, 64, 28]);
+      if (e.flash > 0) { body = [255, 255, 255]; dark = [255, 220, 160]; }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(e.bank || 0);
+      // 正面から見たカクカク敵機：大きな翼、胴体、キャノピー、エンジン光
+      poly([[-0.18*u,-0.08*u],[-1.25*u,-0.55*u],[-1.02*u,0.18*u],[-0.22*u,0.22*u]],
+        shadeRgb(dark, 0.9), "rgba(20,10,30,0.55)");
+      poly([[0.18*u,-0.08*u],[1.25*u,-0.55*u],[1.02*u,0.18*u],[0.22*u,0.22*u]],
+        shadeRgb(dark, 1.05), "rgba(20,10,30,0.55)");
+      poly([[0,-0.72*u],[0.30*u,-0.12*u],[0.22*u,0.48*u],[0,0.62*u],[-0.22*u,0.48*u],[-0.30*u,-0.12*u]],
+        shadeRgb(body, 1), "rgba(20,10,30,0.6)");
+      poly([[0,-0.48*u],[0.16*u,-0.08*u],[0,0.08*u],[-0.16*u,-0.08*u]],
+        e.flash > 0 ? "#ffffff" : "#8fe8ff", "rgba(20,10,30,0.45)");
+      poly([[-0.13*u,0.38*u],[0.13*u,0.38*u],[0,0.78*u]],
+        "rgba(255,170,60,0.9)", null);
+      ctx.restore();
+      // 傷ついた敵だけ小さな耐久バーを出す
+      if (e.hp < e.maxHp && e.z < 150) {
+        var bw = Math.max(18, u * 1.15);
+        ctx.fillStyle = "rgba(0,0,20,0.55)";
+        ctx.fillRect(p.x - bw / 2, p.y - u * 0.92, bw, 4);
+        ctx.fillStyle = "#ff6b6b";
+        ctx.fillRect(p.x - bw / 2, p.y - u * 0.92, bw * Math.max(0, e.hp / e.maxHp), 4);
+      }
+    }
+  }
+  function drawEnemyBullets() {
+    ctx.save();
+    ctx.lineCap = "round";
+    for (var i = 0; i < state.enemyBullets.length; i++) {
+      var b = state.enemyBullets[i];
+      var p0 = project(b.x, b.y, Math.max(b.z, 0));
+      var p1 = project(b.x - b.vx * 0.12, b.y - b.vy * 0.12, Math.max(b.z + 8, 0));
+      var w = Math.max(1.4, p0.s * 0.045);
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p0.x, p0.y);
+      ctx.strokeStyle = "rgba(255,70,120,0.38)"; ctx.lineWidth = w * 2.8; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p0.x, p0.y);
+      ctx.strokeStyle = "rgba(255,205,225,0.98)"; ctx.lineWidth = w; ctx.stroke();
+      ctx.beginPath(); ctx.arc(p0.x, p0.y, w * 1.15, 0, Math.PI * 2);
+      ctx.fillStyle = "#ff4d7e"; ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawParticles() {
+    for (var i = 0; i < state.particles.length; i++) {
+      var pt = state.particles[i];
+      var p = project(pt.x, pt.y, Math.max(pt.z, 0));
+      var r = Math.max(1, pt.size * p.s);
+      ctx.save();
+      ctx.globalAlpha = clamp(pt.life / 0.55, 0, 1);
+      ctx.translate(p.x, p.y); ctx.rotate(pt.rot);
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(-r / 2, -r / 2, r, r * 0.72);
+      ctx.restore();
+    }
+  }
+  function drawHurt() {
+    if (state.hurt <= 0) return;
+    var a = clamp(state.hurt / 0.55, 0, 1) * 0.34;
+    var g = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.28, W/2, H/2, Math.max(W,H)*0.72);
+    g.addColorStop(0, "rgba(255,30,40,0)");
+    g.addColorStop(1, "rgba(255,30,40," + a + ")");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawBullets() {
+    ctx.save();
+    ctx.lineCap = "round";
+    for (var i = 0; i < state.bullets.length; i++) {
+      var b = state.bullets[i];
+      var p0 = project(b.x, b.y, b.z);
+      // 軌跡の線も弾の速度方向に沿わせる
+      var p1 = project(b.x + (b.vx || 0) * 0.11, b.y + (b.vy || 0) * 0.11,
+        b.z + (b.vz || 95) * 0.11);
+      var w = Math.max(1.2, p0.s * 0.035);
+      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y);
+      ctx.strokeStyle = "rgba(80,255,190,0.35)"; ctx.lineWidth = w * 2.6; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y);
+      ctx.strokeStyle = "rgba(190,255,230,0.95)"; ctx.lineWidth = w; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawFlash() {
+    if (state.flash <= 0 || !state.flashText) return;
+    var a = clamp(state.flash / 0.9, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.font = Math.round(H * 0.075) + "px DotGothic16, sans-serif";
+    ctx.textAlign = "center";
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(10,40,25,0.85)";
+    var y = H * 0.30 - (1 - a) * 30;
+    ctx.strokeText("◎ " + state.flashText, W / 2, y);
+    ctx.fillStyle = "#7dff9a";
+    ctx.fillText("◎ " + state.flashText, W / 2, y);
+    ctx.restore();
+  }
+
+  function render() {
+    drawBackground();
+    drawStars();
+    drawRings();
+    drawEnemies();
+    drawEnemyBullets();
+    drawBullets();
+    if (!(state.invuln > 0 && state.mode === "playing" && Math.floor(state.t * 14) % 2 === 0)) {
+      drawPlane();
+    }
+    drawParticles();
+    drawHurt();
+    drawFlash();
+  }
+
+  // ---------- メインループ ----------
+  var last = performance.now();
+  function loop(now) {
+    var dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    var ki = keyInput(), pi = pollPad();
+    var input = {
+      x: clamp(ki.x + pi.x, -1, 1),
+      y: clamp(ki.y + pi.y, -1, 1),
+      fire: !!pi.fire
+    };
+    step(dt, input);
+    render();
+    requestAnimationFrame(loop);
+  }
+  updateHud();
+  requestAnimationFrame(loop);
+
+  // 検証用に公開
+  window.RingFlight = {
+    state: state, start: startGame, step: step, render: render,
+    startBarrel: startBarrel, pollPad: pollPad, fire: fire, GOAL: GOAL,
+    comm: comm, commSay: commSay, commLine: commLine,
+    spawnEnemy: spawnEnemy, damagePlayer: damagePlayer, gameOver: gameOver,
+    inputState: function () {
+      return { dragging: dragging, dragPointerId: dragPointerId,
+        fireHeld: fireHeld, fireCount: Object.keys(firePointerIds).length };
+    }
+  };
+})();
+</script>
+</body>
+</html>
