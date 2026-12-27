@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>星のキツネ｜風雲！氷室城</title>
+<title>星のきつね（仮）｜風雲！氷室城</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { width:100%; height:100%; overflow:hidden; background:#050914;
@@ -115,6 +118,94 @@
     .blink { margin-top:6px; font-size:12px; }
     .help { margin-top:8px; font-size:11.5px; line-height:1.5; padding:6px 12px; }
   }
+
+  /* ===== タイトル画面：全体タイトル「風雲！氷室城」に合わせたレトロ（ドット絵）風 =====
+     文字そのものは日本語ドットフォント「DotGothic16」を使う。読み込めない環境では
+     従来の太字ゴシックへフォールバックする。枠は角を階段状に欠いた太枠にし、
+     プレイ中・クリア・撃墜画面には影響しない。 */
+  #titleScreen { padding-bottom:56px;
+    font-family:"DotGothic16","Hiragino Maru Gothic ProN","Hiragino Sans",
+      "Noto Sans JP",sans-serif;
+    background:linear-gradient(rgba(2,6,32,.08), rgba(2,6,32,.40)); }
+  #titleScreen .series, #titleScreen h1, #titleScreen .sub,
+  #titleScreen .btn, #titleScreen .blink, #titleScreen .help,
+  #titleScreen .copyright { font-family:inherit; font-weight:400; }
+  #titleScreen::before { content:""; position:absolute; inset:0; pointer-events:none;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 2px, transparent 2px 4px),
+      radial-gradient(rgba(255,255,255,.20) 1px, transparent 1.6px);
+    background-size:auto, 14px 14px; opacity:.55; }
+  #titleScreen > * { position:relative; z-index:1; }
+  #titleScreen .series { font-size:min(10vw,62px); line-height:1.08;
+    letter-spacing:2px; margin-bottom:0;
+    -webkit-text-stroke:1px #000;
+    text-shadow:2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000,
+      2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000,
+      5px 5px 0 rgba(0,0,0,.75); }
+  #titleScreen .series .fuun { color:#ff2020; }
+  #titleScreen .series .jou { color:#ffd968; }
+  #titleScreen h1 { font-size:min(14.5vw,90px); line-height:1.12;
+    letter-spacing:5px; color:#8ff2ff; margin-bottom:10px;
+    -webkit-text-stroke:1px #000;
+    text-shadow:2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000,
+      2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000,
+      0 5px 0 #123a8f, 6px 8px 0 rgba(0,0,0,.75); }
+  #titleScreen h1 .ring { color:#ffe066; }
+  #titleScreen h1 .kari { font-size:.42em; letter-spacing:1px; color:#fff;
+    vertical-align:.55em; }
+  #titleScreen .sub { letter-spacing:1px; color:#fff;
+    text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000,
+      3px 3px 0 rgba(0,0,0,.7); }
+  #titleScreen .btn { border:4px solid #000; border-radius:0; color:#4a2c00;
+    background:linear-gradient(#ffe066 0 50%, #f6ad2d 50% 100%);
+    clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),
+      calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);
+    box-shadow:none; filter:drop-shadow(0 6px 0 #000); }
+  #titleScreen .btn:active { transform:translateY(4px);
+    filter:drop-shadow(0 2px 0 #000); }
+  #titleScreen .blink { margin-top:18px; color:#ff8c1a;
+    font-size:min(5.2vw,24px);
+    letter-spacing:4px; animation:blink .95s steps(1) infinite;
+    text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000,
+      3px 3px 0 rgba(0,0,0,.75); }
+  #titleScreen .help { border:4px solid #eaf6ff; border-radius:0;
+    background:rgba(0,10,60,.80); color:#fff; font-size:16px; line-height:1.65;
+    box-shadow:inset 0 0 0 3px #2b6cb0;
+    clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),
+      calc(100% - 16px) 100%,16px 100%,0 calc(100% - 16px),0 16px);
+    filter:drop-shadow(6px 6px 0 rgba(0,0,0,.55));
+    text-shadow:1px 1px 0 #000; }
+  #titleScreen .help .helpTitle { color:#ffe066; letter-spacing:8px;
+    text-shadow:1px 1px 0 #000; }
+  #titleScreen .copyright { position:absolute; left:0; right:0; bottom:14px;
+    font-size:min(3.8vw,17px); letter-spacing:3px; color:#fff;
+    text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000,
+      3px 3px 0 rgba(0,0,0,.8); }
+  @media (max-width:600px) {
+    #titleScreen h1 { letter-spacing:2px; }
+    #titleScreen .blink { letter-spacing:2px; }
+    #titleScreen .help { font-size:14.5px; }
+  }
+  @media (max-height:760px) {
+    #titleScreen { padding-bottom:46px; }
+    #titleScreen .series { font-size:min(8.5vw,46px); }
+    #titleScreen h1 { font-size:min(12vw,64px); margin-bottom:6px; }
+    #titleScreen .sub { margin-bottom:12px; }
+    #titleScreen .blink { margin-top:12px; }
+    #titleScreen .help { margin-top:12px; font-size:15px; }
+    #titleScreen .copyright { bottom:10px; font-size:14px; }
+  }
+  @media (max-height:560px) {
+    #titleScreen { padding:8px 10px 36px; }
+    #titleScreen .series { font-size:min(7.5vw,32px); }
+    #titleScreen h1 { font-size:min(10.5vw,44px); margin-bottom:4px; }
+    #titleScreen .sub { font-size:14px; line-height:1.45; margin-bottom:8px; }
+    #titleScreen .btn { padding:8px 30px; font-size:18px; }
+    #titleScreen .blink { margin-top:8px; font-size:16px; }
+    #titleScreen .help { margin-top:8px; font-size:13px; line-height:1.45;
+      padding:7px 14px; }
+    #titleScreen .copyright { bottom:7px; font-size:12.5px; letter-spacing:2px; }
+  }
 </style>
 </head>
 <body>
@@ -138,11 +229,11 @@
 </div>
 
 <div class="overlay" id="titleScreen">
-  <div class="series">風雲！氷室城</div>
-  <h1><span class="ring">◎</span> 星のキツネ</h1>
+  <div class="series"><span class="fuun">風雲！</span><span class="jou">氷室城</span></div>
+  <h1><span class="ring">◎</span> 星のきつね<span class="kari">（仮）</span></h1>
   <div class="sub">宇宙空間のリングを10個くぐろう！<br>敵の攻撃を避けて反撃し、シールドを守りきれ！</div>
   <button class="btn" id="startBtn">スタート</button>
-  <div class="blink">PRESS START</div>
+  <div class="blink">PRESS START BUTTON</div>
   <div class="help" id="helpTouch">
     <div class="helpTitle">操作方法</div>
     移動：ドラッグ<br>
@@ -155,9 +246,10 @@
     移動：矢印キー／WASD<br>
     射撃：スペース／Zキー（押しっぱなしで連射）<br>
     バレルロール：左右キー2回押し（敵弾を弾ける）<br>
-    ゲームパッド：左スティック移動／A・B射撃／LB・RBでバレルロール<br>
+    ゲームパッド：左スティック移動（上下は飛行機式に逆）／A・B射撃／LB・RBでバレルロール<br>
     リング通過でシールド少し回復！
   </div>
+  <div class="copyright">(C) 1987 HIROPON-SOFT / SHACHI</div>
 </div>
 
 <div class="overlay hidden" id="clearScreen">
@@ -453,7 +545,7 @@
     beep(1560, 0.06, "sine", 0.025, 0.07);
     return true;
   }
-  function commLine(kind) {
+  function commLine(kind, dir) {
     var line;
     if (kind === "start") {
       return commSay("commander", "全機、出撃！敵を避けてリングを10個くぐりなさい！", 2);
@@ -480,6 +572,15 @@
       return commSay(line[0], line[1], 3);
     }
     if (kind === "enemy") {
+      var dirLines = {
+        left: ["wingman", "左から敵影！横から来てるよ！"],
+        right: ["wingman", "右から敵影！横から来てるよ！"],
+        top: ["commander", "上方から敵機が降りてくる。注意しろ。"],
+        bottom: ["mechanic", "下から敵だ！足元に気をつけろ！"]
+      };
+      if (dir && dirLines[dir]) {
+        return commSay(dirLines[dir][0], dirLines[dir][1], 3);
+      }
       line = commPick(kind, [
         ["wingman", "敵影接近！こっちに来てるよ！"],
         ["commander", "敵機を確認。リングと両方に注意しろ。"],
@@ -577,21 +678,48 @@
     }
     if (state.particles.length > 260) state.particles.splice(0, state.particles.length - 260);
   }
-  function spawnEnemy() {
+  // 敵の出現方向：正面（奥）だけでなく上下左右の画面外からも入ってくる。
+  // 横・縦から来る敵は、自機のいる空間を斜めに横切る軌道で近づく
+  function spawnEnemy(entry) {
     var roll = Math.random();
     var type = roll < 0.45 ? "straight" : (roll < 0.8 ? "weaver" : "charger");
+    if (!entry) {
+      var er = Math.random();
+      entry = er < 0.40 ? "front" :
+        (er < 0.55 ? "left" : (er < 0.70 ? "right" :
+        (er < 0.85 ? "top" : "bottom")));
+    }
+    var ownSpeed = type === "charger" ? 21 : (type === "weaver" ? 15 : 17);
     var e = {
-      type: type,
-      x: rand(-1.45, 1.45), y: rand(-0.7, 0.9), z: rand(185, 215),
-      baseX: 0, phase: rand(0, Math.PI * 2),
+      type: type, entry: entry,
+      x: 0, y: 0, z: 0, vx: 0, vy: 0,
+      baseX: 0, baseY: 0, phase: rand(0, Math.PI * 2),
       hp: type === "charger" ? 4 : 2, maxHp: type === "charger" ? 4 : 2,
       fireCd: rand(1.0, 2.2), flash: 0, bank: 0
     };
+    if (entry === "front") {
+      e.x = rand(-1.45, 1.45); e.y = rand(-0.7, 0.9); e.z = rand(185, 215);
+    } else {
+      // 画面外の方向に置き、自機の平面（z=0）を横切る点へ向けて斜めに飛ばす。
+      // 出現から到達まで約2秒以上かかる距離にして、いきなり当たらないようにする
+      e.z = rand(95, 130);
+      var passX = rand(-1.2, 1.2), passY = rand(-0.65, 0.85);
+      if (entry === "left")  { e.x = -rand(3.8, 5.0); e.y = rand(-0.7, 0.9); }
+      if (entry === "right") { e.x =  rand(3.8, 5.0); e.y = rand(-0.7, 0.9); }
+      if (entry === "top")   { e.x = rand(-1.3, 1.3); e.y =  rand(2.4, 3.2); }
+      if (entry === "bottom"){ e.x = rand(-1.3, 1.3); e.y = -rand(1.9, 2.6); }
+      var arriveT = e.z / (32 + state.count * 0.5 + ownSpeed);
+      e.vx = (passX - e.x) / arriveT;
+      e.vy = (passY - e.y) / arriveT;
+      // 入ってきた直後は撃たない（画面内に入ってから撃ち始める）
+      e.fireCd = rand(1.2, 2.0);
+    }
     e.baseX = e.x;
+    e.baseY = e.y;
     state.enemies.push(e);
     if (state.time - comm.lastEnemyAt > 9) {
       comm.lastEnemyAt = state.time;
-      commLine("enemy");
+      commLine("enemy", entry);
     }
     return e;
   }
@@ -858,7 +986,8 @@
         if (!p || !p.connected) continue;
         var ax = p.axes[0] || 0, ay = p.axes[1] || 0;
         if (Math.abs(ax) > 0.18) input.x = ax;
-        if (Math.abs(ay) > 0.18) input.y = -ay;
+        // 左スティックの上下は飛行機式に逆転（倒すと下降、引くと上昇）
+        if (Math.abs(ay) > 0.18) input.y = ay;
         // 十字キー
         if (p.buttons[14] && p.buttons[14].pressed) input.x = -1;
         if (p.buttons[15] && p.buttons[15].pressed) input.x = 1;
@@ -1017,25 +1146,41 @@
         state.enemySpawnT = Math.max(1.55, 2.45 - state.count * 0.09) * rand(0.85, 1.2);
       }
     }
-    // 敵機：奥から手前へ飛んでくる
+    // 敵機：奥から手前へ飛んでくる。上下左右から来た敵は斜めに横切る
     for (i = 0; i < state.enemies.length; i++) {
       var e = state.enemies[i];
       e.prevZ = e.z;
       var ownSpeed = e.type === "charger" ? 21 : (e.type === "weaver" ? 15 : 17);
       e.z -= (speed + ownSpeed) * dt;
       if (e.flash > 0) e.flash -= dt;
+      if (e.type === "charger") {
+        // 追跡機は入ってきた勢いを少しずつ殺して、自機へ寄っていく
+        var damp = Math.max(0, 1 - 0.55 * dt);
+        e.vx *= damp; e.vy *= damp;
+      }
       if (e.type === "weaver") {
         var oldX = e.x;
-        e.x = clamp(e.baseX + Math.sin(state.t * 2.5 + e.phase) * 0.55, -1.6, 1.6);
+        e.baseX += e.vx * dt;
+        e.baseY += e.vy * dt;
+        e.x = e.baseX + Math.sin(state.t * 2.5 + e.phase) * 0.55;
+        e.y = e.baseY;
         e.bank = clamp((e.x - oldX) / Math.max(dt, 0.001) * -0.35, -0.8, 0.8);
-      } else if (e.type === "charger" && judge && e.z < 145) {
-        e.x += clamp(state.px - e.x, -1, 1) * dt * 0.38;
-        e.y += clamp(state.py - e.y, -1, 1) * dt * 0.28;
-        e.bank = clamp((state.px - e.x) * -0.35, -0.55, 0.55);
       } else {
-        e.bank *= Math.max(0, 1 - 4 * dt);
+        e.x += e.vx * dt;
+        e.y += e.vy * dt;
+        if (e.type === "charger" && judge && e.z < 145) {
+          e.x += clamp(state.px - e.x, -1, 1) * dt * 0.38;
+          e.y += clamp(state.py - e.y, -1, 1) * dt * 0.28;
+          e.bank = clamp((state.px - e.x) * -0.35 - e.vx * 0.12, -0.8, 0.8);
+        } else {
+          // 横切る方向へ機体を傾ける
+          var bankT = clamp(-e.vx * 0.22, -0.8, 0.8);
+          e.bank += (bankT - e.bank) * Math.min(1, 5 * dt);
+        }
       }
-      if (judge && state.mode === "playing" && e.z > 42 && e.z < 155) {
+      // 画面の外にいる間は撃たない（見えない所から狙われないように）
+      if (judge && state.mode === "playing" && e.z > 42 && e.z < 155 &&
+          Math.abs(e.x) < 2.8 && e.y > -1.8 && e.y < 2.0) {
         e.fireCd -= dt;
         if (e.fireCd <= 0) {
           enemyShoot(e);
