@@ -361,7 +361,7 @@
     ゲームパッド：左スティック移動（上下は飛行機式に逆）／A・B射撃／LB・RBでバレルロール<br>
     リング通過でシールド少し回復！
   </div>
-  <div class="copyright">(C) 1987 HIROPON-SOFT / SHACHI</div>
+  <div class="copyright">(C) 2027 HIROPON-SOFT / SHACHI</div>
 </div>
 
 <div class="overlay hidden" id="clearScreen">
@@ -369,9 +369,7 @@
   <div class="sub">リング10個くぐった！</div>
   <div class="result" id="resultTime">0.00 秒</div>
   <div class="best" id="bestTime"></div>
-  <button class="btn" id="againBtn">もう一度</button>
-  <div class="blink">PRESS START</div>
-  <a class="backLink" href="../../?map">◀ 氷室城へもどる</a>
+  <div class="blink">つぎのステージへ すすむ…</div>
 </div>
 
 <div class="overlay hidden" id="overScreen">
@@ -929,7 +927,9 @@
   }
 
   // ---------- 開始／クリア ----------
+  var clearAdvanceTimer = null;
   function startGame() {
+    if (clearAdvanceTimer) { clearTimeout(clearAdvanceTimer); clearAdvanceTimer = null; }
     state.mode = "playing";
     state.px = 0; state.py = 0.1; state.vx = 0; state.vy = 0;
     state.pitch = 0; state.yaw = 0; state.roll = 0; state.rollAngle = 0;
@@ -974,6 +974,12 @@
     clearScreen.classList.remove("hidden");
     sndClear();
     commLine("clear");
+    /* 「もう一度」などの選択は出さず、結果を短く見せて自動で次へ進む。
+       マップ側でカエルが次の地点まで進む演出になる。 */
+    if (clearAdvanceTimer) clearTimeout(clearAdvanceTimer);
+    clearAdvanceTimer = setTimeout(function () {
+      window.location.href = "../../?map&from=0";
+    }, 3200);
   }
   function gameOver() {
     if (state.mode !== "playing") return;
@@ -989,7 +995,7 @@
     commLine("gameover");
   }
   document.getElementById("startBtn").addEventListener("click", startGame);
-  document.getElementById("againBtn").addEventListener("click", startGame);
+  /* 撃墜時だけ同じステージをもう一度挑戦できる */
   document.getElementById("retryBtn").addEventListener("click", startGame);
 
   function updateHud() {
@@ -1011,7 +1017,8 @@
   window.addEventListener("keydown", function (e) {
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].indexOf(e.key) >= 0) e.preventDefault();
     keys[e.key.toLowerCase()] = true;
-    if ((e.key === "Enter" || e.key === " ") && state.mode !== "playing") startGame();
+    if ((e.key === "Enter" || e.key === " ") &&
+        (state.mode === "title" || state.mode === "over")) startGame();
     // 左右キー2回押しでバレルロール
     if (!e.repeat) {
       var dir = 0, k = e.key.toLowerCase();
@@ -1115,7 +1122,8 @@
         if (p.buttons[12] && p.buttons[12].pressed) input.y = 1;
         if (p.buttons[13] && p.buttons[13].pressed) input.y = -1;
         var a = (p.buttons[0] && p.buttons[0].pressed) || (p.buttons[9] && p.buttons[9].pressed);
-        if (a && !padPrevA && state.mode !== "playing") startGame();
+        if (a && !padPrevA &&
+            (state.mode === "title" || state.mode === "over")) startGame();
         padPrevA = !!a;
         // A／Bボタンで射撃（プレイ中）
         if ((p.buttons[0] && p.buttons[0].pressed) ||

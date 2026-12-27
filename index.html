@@ -172,7 +172,7 @@
       <div id="stageDesc"></div>
     </div>
     <div class="hint" id="mapHint"></div>
-    <div class="copyright">(C) 1987 HIROPON-SOFT / SHACHI</div>
+    <div class="copyright">(C) 2027 HIROPON-SOFT / SHACHI</div>
   </div>
 </div>
 
@@ -240,11 +240,6 @@
   function isCleared(stage) {
     return !!(progress.cleared && progress.cleared[stage.id]);
   }
-  /* 遊べるか：urlがあり、前のステージをクリア済み（1つ目は常に可） */
-  function isPlayable(i) {
-    if (!STAGES[i].url) return false;
-    return i === 0 || isCleared(STAGES[i - 1]);
-  }
   /* 現在地：最初にクリアしていないステージ（全クリアならてっぺん） */
   function currentIndex() {
     for (var i = 0; i < STAGES.length; i++) {
@@ -252,6 +247,19 @@
     }
     return STAGES.length - 1;
   }
+  function allCleared() {
+    return STAGES.every(function (stage) { return isCleared(stage); });
+  }
+  /* 遊べるのは次の未クリアステージだけ。クリア済みの再プレイや
+     先のステージへの寄り道はできない（順番にこなしていく）。 */
+  function isPlayable(i) {
+    return !!STAGES[i].url && i === currentIndex() && !isCleared(STAGES[i]);
+  }
+  /* クリア直後にマップへ戻った時のカエル移動演出 */
+  var advanceFrom = -1;
+  var advanceStart = 0;
+  var ADVANCE_MS = 1600;
+  function isAdvancing() { return advanceFrom >= 0; }
 
   /* 操作説明は端末に合わせて片方だけ出す */
   var isTouch = false;
@@ -265,8 +273,8 @@
     ? "タップで つぎへ"
     : "Enter／Aボタンで つぎへ　Xキー／Bボタンで スキップ";
   mapHint.textContent = isTouch
-    ? "ステージの点を タップ！"
-    : "←→↑↓キー／十字キーで えらんで Enter／Aボタンで けってい";
+    ? "つぎのステージを タップ！"
+    : "Enter／Aボタンで つぎのステージへ";
 
   /* ===== 効果音（Web Audio・矩形波のレトロ音） ===== */
   var audioCtx = null;
@@ -364,14 +372,26 @@
   }
   function openMap() {
     state = "map";
-    /* 選択は遊べる一番先のステージ（現在地が未解放なら手前） */
+    /* 挑戦できるのは次の未クリアステージだけ */
     selected = currentIndex();
-    while (selected > 0 && !isPlayable(selected)) selected--;
     renderStageInfo();
     show(mapView);
     sndStart();
   }
+  /* クリア後のカエル移動が終わったら、次が遊べるステージなら
+     そのままステージ前ストーリーへ自動で進む。次が未解放（？？？）なら
+     マップで止まる。 */
+  function finishAdvance() {
+    advanceFrom = -1;
+    selected = currentIndex();
+    renderStageInfo();
+    if (state === "map" && isPlayable(selected)) {
+      sndSelect();
+      openStageStory();
+    }
+  }
   function backToTitle() {
+    if (isAdvancing()) return;
     if (state !== "map" && state !== "story") return;
     state = "title";
     show(titleView);
@@ -447,6 +467,29 @@
         }
       }
     }
+  }
+
+  /* ルート上の位置（区間の長さで按分）。カエル移動演出用。 */
+  function routePoint(fromIdx, toIdx, t) {
+    if (fromIdx === toIdx) return ROUTE[toIdx];
+    var total = 0, segs = [];
+    for (var k = fromIdx; k < toIdx; k++) {
+      var len = Math.hypot(ROUTE[k + 1][0] - ROUTE[k][0],
+                           ROUTE[k + 1][1] - ROUTE[k][1]);
+      segs.push(len); total += len;
+    }
+    var dist = total * t;
+    for (var j = 0; j < segs.length; j++) {
+      if (dist <= segs[j] || j === segs.length - 1) {
+        var r = segs[j] ? dist / segs[j] : 0;
+        return [ROUTE[fromIdx + j][0] +
+                  (ROUTE[fromIdx + j + 1][0] - ROUTE[fromIdx + j][0]) * r,
+                ROUTE[fromIdx + j][1] +
+                  (ROUTE[fromIdx + j + 1][1] - ROUTE[fromIdx + j][1]) * r];
+      }
+      dist -= segs[j];
+    }
+    return ROUTE[toIdx];
   }
 
   function drawMap(now) {
@@ -563,10 +606,18 @@
       }
     });
 
-    /* 現在地のカエル（ぴょんぴょん跳ねる） */
+    /* 現在地のカエル（ぴょんぴょん跳ねる）。
+       クリア直後は前の地点からルート沿いに次の地点まで進む。 */
     var cur = STAGES[currentIndex()];
+    var frogX = cur.x, frogY = cur.y;
+    if (isAdvancing()) {
+      var t = Math.min(1, Math.max(0, (now - advanceStart) / ADVANCE_MS));
+      var pos = routePoint(STAGE_ROUTE_INDEX[advanceFrom],
+                           STAGE_ROUTE_INDEX[currentIndex()], t);
+      frogX = pos[0]; frogY = pos[1];
+    }
     var hop = Math.abs(Math.sin(now / 320)) * 7;
-    drawFrog(cur.x, cur.y - 26 - hop, 2);
+    drawFrog(frogX, frogY - 26 - hop, 2);
   }
 
   function renderStageInfo() {
@@ -588,20 +639,21 @@
       mark.textContent = "★ クリア済み！";
       stageName.appendChild(mark);
     }
-    stageDesc.textContent = playable || isCleared(stage)
-      ? stage.desc
-      : "まだ ひみつ…　まえのステージを クリアしよう";
+    stageDesc.textContent = allCleared()
+      ? "うつろ姫を すくいだした！"
+      : (playable ? stage.desc
+                  : "まだ ひみつ…　つぎのステージは じゅんびちゅう");
   }
 
+  /* ステージは選べない。selected は常に次の未クリアステージ。 */
   function select(i, sound) {
-    var next = Math.max(0, Math.min(STAGES.length - 1, i));
-    if (next === selected) return;
-    selected = next;
+    selected = currentIndex();
     renderStageInfo();
-    if (sound) sndMove();
   }
 
   function decide() {
+    if (isAdvancing()) return;
+    selected = currentIndex();
     if (!isPlayable(selected)) {
       sndLocked();
       stageInfo.classList.remove("shake");
@@ -634,8 +686,14 @@
       if (d < bestDist) { bestDist = d; best = i; }
     });
     if (best >= 0) {
-      if (best !== selected) select(best, true);
-      decide();
+      if (best === currentIndex()) {
+        decide();
+      } else if (!isAdvancing()) {
+        sndLocked();
+        stageInfo.classList.remove("shake");
+        void stageInfo.offsetWidth;
+        stageInfo.classList.add("shake");
+      }
     }
   });
 
@@ -655,14 +713,8 @@
       }
       return;
     }
-    /* マップ中 */
-    if (key === "ArrowRight" || key === "ArrowUp" ||
-        key === "d" || key === "D" || key === "w" || key === "W") {
-      e.preventDefault(); select(selected + 1, true);
-    } else if (key === "ArrowLeft" || key === "ArrowDown" ||
-               key === "a" || key === "A" || key === "s" || key === "S") {
-      e.preventDefault(); select(selected - 1, true);
-    } else if (confirm) {
+    /* マップ中：ステージは選べず、決定で次のステージへだけ進む */
+    if (confirm) {
       e.preventDefault();
       if (!e.repeat && Date.now() - viewOpenedAt > 250) decide();
     } else if (key === "Escape" || key === "x" || key === "X") {
@@ -705,11 +757,7 @@
         if ((aBtn || startBtn) && Date.now() - viewOpenedAt > 300) nextStory();
         else if (bBtn) finishStory();
       } else {
-        if (right || up || (edgeX && dirX > 0) || (edgeY && dirY < 0)) {
-          select(selected + 1, true);
-        } else if (left || down || (edgeX && dirX < 0) || (edgeY && dirY > 0)) {
-          select(selected - 1, true);
-        } else if ((aBtn || startBtn) && Date.now() - viewOpenedAt > 300) {
+        if ((aBtn || startBtn) && Date.now() - viewOpenedAt > 300) {
           decide();
         } else if (bBtn) {
           backToTitle();
@@ -722,18 +770,33 @@
 
   /* マップ表示中だけ描き直す（カエルの跳ね・選択の点滅） */
   function loop(now) {
-    if (state === "map") drawMap(now || 0);
+    if (state === "map") {
+      drawMap(now || 0);
+      if (isAdvancing() && (now || 0) - advanceStart >= ADVANCE_MS) {
+        finishAdvance();
+      }
+    }
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
 
-  /* ゲームから「氷室城へもどる」で戻ってきた時はマップから */
+  /* ゲームから戻ってきた時はマップから。
+     クリア直後（?map&from=<クリアしたステージ番号>）は、カエルが
+     次の地点まで進む演出の後、次が遊べれば自動でそのステージへ進む。 */
   if (/[?&]map\b/.test(window.location.search)) {
     state = "map";
     selected = currentIndex();
-    while (selected > 0 && !isPlayable(selected)) selected--;
     renderStageInfo();
     show(mapView);
+    var fromMatch = /[?&]from=(\d+)\b/.exec(window.location.search);
+    if (fromMatch) {
+      var from = parseInt(fromMatch[1], 10);
+      if (from >= 0 && from < currentIndex()) {
+        advanceFrom = from;
+        advanceStart = performance.now();
+        sndSelect();
+      }
+    }
   }
 })();
 </script>
