@@ -340,7 +340,7 @@
 </div>
 
 <div class="overlay" id="titleScreen">
-  <a class="backLink" href="../../">◀ 氷室城へもどる</a>
+  <a class="backLink" href="../../?map">◀ 氷室城へもどる</a>
   <div class="series"><span class="fuun">風雲！</span><span class="jou">氷室城</span></div>
   <h1><span class="ring">◎</span> 星のきつね<span class="kari">（仮）</span></h1>
   <div class="sub">宇宙空間のリングを10個くぐろう！<br>敵の攻撃を避けて反撃し、シールドを守りきれ！</div>
@@ -371,7 +371,7 @@
   <div class="best" id="bestTime"></div>
   <button class="btn" id="againBtn">もう一度</button>
   <div class="blink">PRESS START</div>
-  <a class="backLink" href="../../">◀ 氷室城へもどる</a>
+  <a class="backLink" href="../../?map">◀ 氷室城へもどる</a>
 </div>
 
 <div class="overlay hidden" id="overScreen">
@@ -381,7 +381,7 @@
   <div class="best" id="overStats"></div>
   <button class="btn" id="retryBtn">もう一度</button>
   <div class="blink">PRESS START</div>
-  <a class="backLink" href="../../">◀ 氷室城へもどる</a>
+  <a class="backLink" href="../../?map">◀ 氷室城へもどる</a>
 </div>
 
 <script>
@@ -964,6 +964,13 @@
     }
     bestTime.textContent = (isBest ? "自己ベスト更新！　" : "") + "ベスト " + best.toFixed(2) +
       " 秒　／　撃破 " + state.kills + "機　／　残りシールド " + Math.ceil(state.hp);
+    /* 大元マップ用にクリア記録を残す */
+    try {
+      var prog = JSON.parse(localStorage.getItem("himuro-jou-progress") || "{}");
+      prog.cleared = prog.cleared || {};
+      prog.cleared["hoshi-no-kitsune"] = true;
+      localStorage.setItem("himuro-jou-progress", JSON.stringify(prog));
+    } catch (e) {}
     clearScreen.classList.remove("hidden");
     sndClear();
     commLine("clear");

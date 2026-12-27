@@ -20,6 +20,7 @@
     font-family:"DotGothic16","Hiragino Maru Gothic ProN","Hiragino Sans",
       "Noto Sans JP",sans-serif;
     -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  .hidden { display:none !important; }
 
   /* ===== 大元タイトル画面：タイトル画像をそのまま見せる ===== */
   #titleView { position:fixed; inset:0; cursor:pointer; background:#0a1030;
@@ -55,80 +56,90 @@
     0%, 55% { opacity:1; }
     56%, 100% { opacity:0; }
   }
-  /* 走査線をうっすら重ねてレトロ感を出す（画像の文字とは重ねない） */
-  #titleView::after { content:""; position:absolute; inset:0; pointer-events:none;
+  /* 走査線をうっすら重ねてレトロ感を出す */
+  .scanlines::after { content:""; position:absolute; inset:0; pointer-events:none;
     background:repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 2px, transparent 2px 4px);
     opacity:.5; }
-  .hidden { display:none !important; }
 
-  /* ===== ゲーム選択メニュー ===== */
-  #menuView { position:fixed; inset:0; display:flex; align-items:center;
-    justify-content:center; padding:16px; color:#fff; }
-  #menuBg { position:absolute; inset:0; width:100%; height:100%;
+  /* ===== 共通：ぼかしたタイトル画像の背景＋ドット風パネル ===== */
+  .subView { position:fixed; inset:0; display:flex; align-items:center;
+    justify-content:center; padding:14px; color:#fff; }
+  .subBg { position:absolute; inset:0; width:100%; height:100%;
     object-fit:cover; filter:blur(3px) brightness(.45); }
-  #menuView::after { content:""; position:absolute; inset:0; pointer-events:none;
-    background:repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 2px, transparent 2px 4px);
-    opacity:.55; }
-  #menuPanel { position:relative; z-index:1; width:min(94vw, 560px);
-    max-height:94vh; overflow-y:auto; text-align:center;
-    background:rgba(0,10,60,.86); border:4px solid #eaf6ff;
+  .panel { position:relative; z-index:1; text-align:center;
+    background:rgba(0,10,60,.88); border:4px solid #eaf6ff;
     box-shadow:inset 0 0 0 3px #2b6cb0;
     clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),
       calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);
-    filter:drop-shadow(8px 8px 0 rgba(0,0,0,.55));
-    padding:26px 22px 20px; }
-  #menuPanel h1 { font-size:min(9vw,40px); line-height:1.15; letter-spacing:3px;
-    margin-bottom:4px; font-weight:400;
+    filter:drop-shadow(8px 8px 0 rgba(0,0,0,.55)); }
+  .panel h1 { font-weight:400; letter-spacing:3px;
     text-shadow:2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000,
       2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000,
       5px 5px 0 rgba(0,0,0,.75); }
-  #menuPanel h1 .fuun { color:#ff2020; }
-  #menuPanel h1 .jou { color:#ffd968; }
-  #menuPanel .selectLabel { color:#ffe066; font-size:min(5vw,20px);
-    letter-spacing:6px; margin-bottom:18px; text-shadow:2px 2px 0 #000; }
-  .menuItem { display:flex; align-items:center; gap:12px; text-align:left;
-    width:100%; padding:14px 16px; margin-bottom:12px; cursor:pointer;
-    background:rgba(10,25,80,.65); border:3px solid rgba(234,246,255,.45);
-    color:#fff; font-family:inherit; font-weight:400;
-    clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),
-      calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px); }
-  .menuItem .cursor { flex:0 0 1.2em; font-size:22px; color:#ffe066;
-    visibility:hidden; text-shadow:2px 2px 0 #000; }
-  .menuItem .name { font-size:min(6.4vw,27px); letter-spacing:2px; line-height:1.25;
+  .panel h1 .fuun { color:#ff2020; }
+  .panel h1 .jou { color:#ffd968; }
+  .hint { font-size:min(3.8vw,14px); color:#bfe3ff; letter-spacing:1px;
+    line-height:1.7; text-shadow:1px 1px 0 #000; }
+  .copyright { font-size:min(3.8vw,15px); letter-spacing:3px; color:#fff;
     text-shadow:2px 2px 0 #000; }
-  .menuItem .name .kari { font-size:.55em; color:#fff; vertical-align:.35em; }
-  .menuItem .desc { font-size:min(4vw,15px); color:#bfe3ff; line-height:1.5;
-    margin-top:3px; text-shadow:1px 1px 0 #000; }
-  .menuItem.selected { background:rgba(43,108,176,.75);
-    border-color:#ffe066; box-shadow:inset 0 0 0 2px #2b6cb0; }
-  .menuItem.selected .cursor { visibility:visible;
-    animation:blink .7s steps(1) infinite; }
-  .menuItem.locked { color:#8fa3c8; cursor:default; }
-  .menuItem.locked .name { color:#8fa3c8; }
-  .menuItem.locked .desc { color:#7286ad; }
-  .menuItem.shake { animation:shake .3s steps(6); }
   @keyframes blink { 50% { opacity:.15; } }
   @keyframes shake {
     0%,100% { transform:translateX(0); }
     25% { transform:translateX(-6px); }
     75% { transform:translateX(6px); }
   }
-  #menuPanel .hint { margin-top:6px; font-size:min(3.8vw,14px); color:#bfe3ff;
-    letter-spacing:1px; line-height:1.7; text-shadow:1px 1px 0 #000; }
-  #menuPanel .copyright { margin-top:14px; font-size:min(3.8vw,15px);
-    letter-spacing:3px; color:#fff; text-shadow:2px 2px 0 #000; }
+  .shake { animation:shake .3s steps(6); }
+
+  /* ===== ストーリー画面 ===== */
+  #storyPanel { width:min(94vw, 620px); padding:30px 26px 22px; cursor:pointer; }
+  #storyPanel h1 { font-size:min(8vw,36px); margin-bottom:20px; }
+  #storyText { min-height:6.4em; font-size:min(5.4vw,23px); line-height:1.9;
+    letter-spacing:2px; text-align:left; text-shadow:2px 2px 0 #000; }
+  #storyNext { height:1.4em; font-size:min(5vw,20px); color:#ffe066;
+    text-shadow:2px 2px 0 #000; animation:blink .8s steps(1) infinite; }
+  #storyDots { font-size:14px; letter-spacing:6px; color:#8fa3c8; margin:4px 0 12px; }
+  #storyDots .on { color:#ffe066; }
+  #skipBtn { position:absolute; top:12px; right:14px; z-index:2; cursor:pointer;
+    font-family:inherit; font-size:min(4vw,16px); letter-spacing:2px;
+    color:#fff; background:rgba(0,10,60,.85); border:3px solid #eaf6ff;
+    padding:6px 14px;
+    clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),
+      calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px); }
+
+  /* ===== ステージマップ画面 ===== */
+  #mapPanel { width:min(96vw, 680px); max-height:96dvh; overflow-y:auto;
+    padding:18px 16px 14px; }
+  #mapPanel h1 { font-size:min(7.6vw,34px); margin-bottom:2px; }
+  #mapPanel .mapLabel { color:#ffe066; font-size:min(4.6vw,19px);
+    letter-spacing:6px; margin-bottom:12px; text-shadow:2px 2px 0 #000; }
+  #mapCanvas { display:block; width:100%; height:auto; cursor:pointer;
+    image-rendering:pixelated; background:#10173d;
+    border:4px solid #eaf6ff; box-shadow:inset 0 0 0 3px #2b6cb0; }
+  #stageInfo { margin-top:12px; padding:10px 14px; text-align:left;
+    background:rgba(10,25,80,.65); border:3px solid rgba(234,246,255,.45);
+    clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),
+      calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px); }
+  #stageName { font-size:min(6.2vw,26px); letter-spacing:2px; line-height:1.3;
+    text-shadow:2px 2px 0 #000; }
+  #stageName .kari { font-size:.55em; vertical-align:.35em; }
+  #stageName .clearMark { color:#ffe066; font-size:.72em; margin-left:10px; }
+  #stageDesc { font-size:min(4.2vw,16px); color:#bfe3ff; line-height:1.6;
+    margin-top:2px; text-shadow:1px 1px 0 #000; }
+  #mapPanel .hint { margin-top:10px; }
+  #mapPanel .copyright { margin-top:10px; }
   @media (max-height:560px) {
-    #menuPanel { padding:16px 16px 12px; }
-    #menuPanel h1 { font-size:min(7vw,30px); }
-    #menuPanel .selectLabel { margin-bottom:10px; }
-    .menuItem { padding:9px 12px; margin-bottom:8px; }
+    #mapPanel { padding:12px 12px 10px; }
+    #mapPanel h1 { font-size:min(6vw,26px); }
+    #mapPanel .mapLabel { margin-bottom:8px; }
+    #storyPanel { padding:20px 20px 14px; }
+    #storyText { min-height:5em; }
   }
 </style>
 </head>
 <body>
 
-<!-- 大元タイトル画面：タップ／クリック／キー／パッドでメニューへ -->
-<div id="titleView" role="button" aria-label="風雲！氷室城 PRESS START">
+<!-- 大元タイトル画面：タップ／クリック／キー／パッドでストーリーへ -->
+<div id="titleView" class="scanlines" role="button" aria-label="風雲！氷室城 PRESS START">
   <div class="titleStage">
     <img src="title.jpg" alt="風雲！氷室城">
     <div class="pressCover"></div>
@@ -136,14 +147,31 @@
   </div>
 </div>
 
-<!-- ゲーム選択メニュー -->
-<div id="menuView" class="hidden">
-  <img id="menuBg" src="title.jpg" alt="">
-  <div id="menuPanel">
+<!-- ストーリー画面：タップ／キー／パッドで送る、SKIPでマップへ -->
+<div id="storyView" class="subView scanlines hidden">
+  <img class="subBg" src="title.jpg" alt="">
+  <button id="skipBtn" type="button">SKIP ▶▶</button>
+  <div id="storyPanel" class="panel">
+    <h1 id="storyTitle"><span class="fuun">風雲！</span><span class="jou">氷室城</span></h1>
+    <div id="storyText"></div>
+    <div id="storyNext">▼</div>
+    <div id="storyDots"></div>
+    <div class="hint" id="storyHint"></div>
+  </div>
+</div>
+
+<!-- ステージマップ画面：和風のお城を登るルート上にステージ地点 -->
+<div id="mapView" class="subView scanlines hidden">
+  <img class="subBg" src="title.jpg" alt="">
+  <div id="mapPanel" class="panel">
     <h1><span class="fuun">風雲！</span><span class="jou">氷室城</span></h1>
-    <div class="selectLabel">- GAME SELECT -</div>
-    <div id="menuList"></div>
-    <div class="hint" id="menuHint"></div>
+    <div class="mapLabel">- STAGE MAP -</div>
+    <canvas id="mapCanvas" width="480" height="360"></canvas>
+    <div id="stageInfo">
+      <div id="stageName"></div>
+      <div id="stageDesc"></div>
+    </div>
+    <div class="hint" id="mapHint"></div>
     <div class="copyright">(C) 1987 HIROPON-SOFT / SHACHI</div>
   </div>
 </div>
@@ -151,24 +179,79 @@
 <script>
 "use strict";
 (function () {
-  /* ゲームを追加する時はここに1行足す（locked:true は「？？？」表示） */
-  var GAMES = [
-    { name: "星のきつね", kari: "（仮）",
-      desc: "ポリゴン戦闘機でリングをくぐり、敵機と戦え！",
-      url: "games/hoshi-no-kitsune/" },
-    { name: "？？？", desc: "つぎのゲームは まだ ひみつ…", locked: true },
-    { name: "？？？", desc: "つぎのゲームは まだ ひみつ…", locked: true },
-    { name: "？？？", desc: "つぎのゲームは まだ ひみつ…", locked: true }
+  /* ===== ストーリー（差し替える時はここを書き換える） ===== */
+  var STORY = [
+    "ある夜、氷室うつろ姫が\n氷室城にとらわれてしまった！",
+    "助けに行くのは、ごしゅ（カエル）。\nミニゲームを一つずつ攻略して、\nてっぺんのうつろ姫のもとへ向かえ！",
+    "最後は崩れ落ちる城から\nうつろ姫を救出して脱出だ！\nいざ、風雲！氷室城！"
   ];
 
+  /* ===== ステージ（ゲームを追加する時はここに1行足す。
+         url が無い枠は「？？？」表示。x,y はマップ上の地点（480×360） ===== */
+  var STAGES = [
+    { id: "hoshi-no-kitsune", name: "星のきつね", kari: "（仮）",
+      desc: "ポリゴン戦闘機でリングをくぐり、敵機と戦え！",
+      url: "games/hoshi-no-kitsune/", x: 95, y: 300,
+      story: [
+        "うつろ姫の待つ氷室城へ向かう空は、\n敵機でいっぱいだ！",
+        "星のきつねでリングを10個くぐり、\n城への道を開け！\nバレルロールで敵の弾をはじき返せ！"
+      ] },
+    { id: "stage2", name: "？？？", desc: "つぎのゲームは まだ ひみつ…",
+      x: 155, y: 228 },
+    { id: "stage3", name: "？？？", desc: "つぎのゲームは まだ ひみつ…",
+      x: 325, y: 222 },
+    { id: "stage4", name: "？？？", desc: "てっぺんには なにが あるのか…",
+      x: 240, y: 88 }
+  ];
+  /* ルートの折れ線（スタート地点からステージを順に結ぶ） */
+  var ROUTE = [
+    [36, 330], [95, 330], [95, 300], [95, 258], [155, 258], [155, 228],
+    [155, 196], [325, 196], [325, 222], [325, 160], [240, 160], [240, 88]
+  ];
+  /* 各ステージ地点が ROUTE の何番目の点か（クリア済み区間の色分け用） */
+  var STAGE_ROUTE_INDEX = [2, 5, 8, 11];
+
   var titleView = document.getElementById("titleView");
-  var menuView = document.getElementById("menuView");
-  var menuList = document.getElementById("menuList");
-  var menuHint = document.getElementById("menuHint");
-  var state = "title";           // "title" | "menu"
+  var storyView = document.getElementById("storyView");
+  var mapView = document.getElementById("mapView");
+  var storyTitle = document.getElementById("storyTitle");
+  var storyText = document.getElementById("storyText");
+  var storyDots = document.getElementById("storyDots");
+  var storyHint = document.getElementById("storyHint");
+  var skipBtn = document.getElementById("skipBtn");
+  var mapCanvas = document.getElementById("mapCanvas");
+  var stageInfo = document.getElementById("stageInfo");
+  var stageName = document.getElementById("stageName");
+  var stageDesc = document.getElementById("stageDesc");
+  var mapHint = document.getElementById("mapHint");
+  var state = "title";           // "title" | "story" | "map"
+  var storyPage = 0;
+  var storyKind = "intro";       // "intro"（全体） | "stage"（ステージ開始前）
+  var storyPages = STORY;
   var selected = 0;
-  var menuOpenedAt = 0;
-  var items = [];
+  var viewOpenedAt = 0;
+
+  /* ===== クリア記録（各ゲームが localStorage に書き込む） =====
+     形式: {"cleared":{"hoshi-no-kitsune":true}} */
+  var progress = {};
+  try {
+    progress = JSON.parse(localStorage.getItem("himuro-jou-progress") || "{}");
+  } catch (e) { progress = {}; }
+  function isCleared(stage) {
+    return !!(progress.cleared && progress.cleared[stage.id]);
+  }
+  /* 遊べるか：urlがあり、前のステージをクリア済み（1つ目は常に可） */
+  function isPlayable(i) {
+    if (!STAGES[i].url) return false;
+    return i === 0 || isCleared(STAGES[i - 1]);
+  }
+  /* 現在地：最初にクリアしていないステージ（全クリアならてっぺん） */
+  function currentIndex() {
+    for (var i = 0; i < STAGES.length; i++) {
+      if (!isCleared(STAGES[i])) return i;
+    }
+    return STAGES.length - 1;
+  }
 
   /* 操作説明は端末に合わせて片方だけ出す */
   var isTouch = false;
@@ -178,9 +261,12 @@
   } catch (e) {
     isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
   }
-  menuHint.textContent = isTouch
-    ? "あそびたいゲームを タップ！"
-    : "↑↓キー／十字キーで えらんで Enter／Aボタンで けってい";
+  storyHint.textContent = isTouch
+    ? "タップで つぎへ"
+    : "Enter／Aボタンで つぎへ　Xキー／Bボタンで スキップ";
+  mapHint.textContent = isTouch
+    ? "ステージの点を タップ！"
+    : "←→↑↓キー／十字キーで えらんで Enter／Aボタンで けってい";
 
   /* ===== 効果音（Web Audio・矩形波のレトロ音） ===== */
   var audioCtx = null;
@@ -204,115 +290,389 @@
     } catch (e) { /* 音が出なくても進行に影響しない */ }
   }
   function sndStart() { beep(659, .12, 0); beep(880, .12, .1); beep(1319, .22, .2); }
+  function sndPage() { beep(988, .07, 0, .04); }
   function sndMove() { beep(880, .06, 0, .035); }
   function sndSelect() { beep(1047, .1, 0); beep(1568, .18, .09); }
   function sndLocked() { beep(196, .14, 0, .045); beep(165, .2, .12, .045); }
 
-  /* ===== メニュー構築 ===== */
-  GAMES.forEach(function (game, i) {
-    var btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "menuItem" + (game.locked ? " locked" : "");
-    var cursor = document.createElement("span");
-    cursor.className = "cursor";
-    cursor.textContent = "▶";
-    var body = document.createElement("span");
-    var name = document.createElement("div");
-    name.className = "name";
-    name.textContent = game.name;
-    if (game.kari) {
+  /* ===== 画面遷移 ===== */
+  function show(view) {
+    [titleView, storyView, mapView].forEach(function (v) {
+      v.classList.toggle("hidden", v !== view);
+    });
+    viewOpenedAt = Date.now();
+  }
+  function openStory() {
+    if (state !== "title") return;
+    state = "story";
+    storyKind = "intro";
+    storyPages = STORY;
+    storyPage = 0;
+    storyTitle.innerHTML = '<span class="fuun">風雲！</span>' +
+      '<span class="jou">氷室城</span>';
+    renderStory();
+    show(storyView);
+    sndStart();
+  }
+  /* ステージ開始前のストーリーパート（storyが無いステージは直接開始） */
+  function openStageStory() {
+    var stage = STAGES[selected];
+    if (!stage.story || !stage.story.length) {
+      window.location.href = stage.url;
+      return;
+    }
+    state = "story";
+    storyKind = "stage";
+    storyPages = stage.story;
+    storyPage = 0;
+    storyTitle.textContent = "STAGE " + (selected + 1) + "　" +
+      stage.name + (stage.kari || "");
+    renderStory();
+    show(storyView);
+    sndStart();
+  }
+  function finishStory() {
+    if (storyKind === "stage") {
+      window.location.href = STAGES[selected].url;
+    } else {
+      openMap();
+    }
+  }
+  function renderStory() {
+    storyText.textContent = "";
+    storyPages[storyPage].split("\n").forEach(function (line, i) {
+      if (i > 0) storyText.appendChild(document.createElement("br"));
+      storyText.appendChild(document.createTextNode(line));
+    });
+    storyDots.textContent = "";
+    storyPages.forEach(function (_, i) {
+      var dot = document.createElement("span");
+      dot.textContent = "●";
+      if (i === storyPage) dot.className = "on";
+      storyDots.appendChild(dot);
+    });
+  }
+  function nextStory() {
+    if (state !== "story") return;
+    if (storyPage < storyPages.length - 1) {
+      storyPage++;
+      renderStory();
+      sndPage();
+    } else {
+      finishStory();
+    }
+  }
+  function openMap() {
+    state = "map";
+    /* 選択は遊べる一番先のステージ（現在地が未解放なら手前） */
+    selected = currentIndex();
+    while (selected > 0 && !isPlayable(selected)) selected--;
+    renderStageInfo();
+    show(mapView);
+    sndStart();
+  }
+  function backToTitle() {
+    if (state !== "map" && state !== "story") return;
+    state = "title";
+    show(titleView);
+  }
+
+  /* ===== ステージマップ描画（和風のお城をドット絵で描く） ===== */
+  var ctx = mapCanvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+
+  function rect(x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  }
+  function poly(points, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (var i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+    ctx.closePath();
+    ctx.fill();
+  }
+  /* 屋根：台形＋反った軒先＋雪のせ */
+  function roof(cx, y, w, h) {
+    var hw = w / 2, tw = w * 0.32;
+    poly([[cx - hw, y], [cx + hw, y], [cx + tw, y - h], [cx - tw, y - h]], "#2456a6");
+    poly([[cx - hw, y], [cx - hw + 8, y - 7], [cx - tw, y - h], [cx - hw + 14, y]], "#1b4180");
+    poly([[cx + hw, y], [cx + hw - 8, y - 7], [cx + tw, y - h], [cx + hw - 14, y]], "#1b4180");
+    rect(cx - tw, y - h, tw * 2, 4, "#eaf6ff");           /* 雪のせ */
+    rect(cx - hw, y - 3, w, 3, "#16305e");               /* 軒の影 */
+  }
+  /* 白壁の階：窓（あかり付き）入り */
+  function floorWall(x, y, w, h, litPattern) {
+    rect(x, y, w, h, "#eef2f5");
+    rect(x, y + h - 4, w, 4, "#c9d4de");
+    var n = Math.max(2, Math.floor(w / 26));
+    for (var i = 0; i < n; i++) {
+      var wx = x + 8 + i * ((w - 16) / Math.max(1, n - 1)) - 4;
+      var lit = litPattern && litPattern[i % litPattern.length];
+      rect(wx, y + h / 2 - 6, 8, 12, lit ? "#ffd968" : "#22304d");
+      rect(wx, y + h / 2 - 6, 8, 2, "#8fa3c8");
+    }
+  }
+  /* 松の木 */
+  function pine(x, y, s) {
+    rect(x - 2 * s, y - 14 * s, 4 * s, 14 * s, "#5a3d22");
+    poly([[x - 20 * s, y - 12 * s], [x + 20 * s, y - 12 * s], [x, y - 26 * s]], "#1e6b3c");
+    poly([[x - 15 * s, y - 22 * s], [x + 15 * s, y - 22 * s], [x, y - 34 * s]], "#27854b");
+    poly([[x - 10 * s, y - 31 * s], [x + 10 * s, y - 31 * s], [x, y - 42 * s]], "#2f9e57");
+    rect(x - 6 * s, y - 40 * s, 12 * s, 3 * s, "#eaf6ff");  /* 雪 */
+  }
+  /* カエル（目は頭の突起だけ） */
+  var FROG = [
+    "..GG......GG..",
+    ".GWWG....GWWG.",
+    ".GWKG....GWKG.",
+    ".GGGGGGGGGGGG.",
+    "GGGGGGGGGGGGGG",
+    "GGPGGGGGGGGPGG",
+    "GGGGGGMMGGGGGG",
+    ".GGGGGGGGGGGG.",
+    "..DD......DD.."
+  ];
+  var FROG_COLORS = { G: "#57c84d", W: "#ffffff", K: "#14210f",
+                      P: "#ff9eb5", M: "#2c6b24", D: "#3f9e38" };
+  function drawFrog(cx, cy, scale) {
+    var w = FROG[0].length * scale, h = FROG.length * scale;
+    for (var r = 0; r < FROG.length; r++) {
+      for (var c = 0; c < FROG[r].length; c++) {
+        var ch = FROG[r][c];
+        if (FROG_COLORS[ch]) {
+          rect(cx - w / 2 + c * scale, cy - h / 2 + r * scale,
+               scale, scale, FROG_COLORS[ch]);
+        }
+      }
+    }
+  }
+
+  function drawMap(now) {
+    /* 夜空 */
+    var grad = ctx.createLinearGradient(0, 0, 0, 360);
+    grad.addColorStop(0, "#0d1440");
+    grad.addColorStop(1, "#33205e");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 480, 360);
+    /* 星（固定配置） */
+    ctx.fillStyle = "#eaf6ff";
+    for (var i = 0; i < 70; i++) {
+      var sx = (i * 67 + 23) % 480, sy = (i * 41 + 11) % 190;
+      ctx.globalAlpha = 0.35 + ((i * 13) % 10) / 16;
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+    /* 月 */
+    ctx.fillStyle = "#ffeeb0";
+    ctx.beginPath(); ctx.arc(428, 46, 21, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#141a4a";
+    ctx.beginPath(); ctx.arc(440, 40, 18, 0, Math.PI * 2); ctx.fill();
+    /* 遠くの山 */
+    poly([[0, 300], [70, 210], [150, 300]], "#1c2450");
+    poly([[330, 300], [420, 200], [480, 300]], "#1c2450");
+    poly([[52, 232], [70, 210], [88, 232], [76, 226], [64, 230]], "#dfeaf5");
+    poly([[402, 222], [420, 200], [438, 222], [426, 216], [414, 220]], "#dfeaf5");
+    /* 岩山（城の土台） */
+    poly([[0, 360], [0, 322], [80, 300], [170, 286], [310, 286],
+          [400, 300], [480, 324], [480, 360]], "#6b4a2f");
+    poly([[0, 360], [0, 340], [140, 318], [340, 318], [480, 342], [480, 360]], "#573c26");
+    for (var j = 0; j < 46; j++) {
+      var rx = (j * 53 + 17) % 480, ry = 300 + ((j * 29) % 54);
+      rect(rx, ry, 7, 4, j % 3 ? "#7d5836" : "#4c3420");
+    }
+    /* 石垣 */
+    poly([[168, 292], [312, 292], [298, 246], [182, 246]], "#7d8698");
+    poly([[168, 292], [240, 292], [240, 246], [182, 246]], "#6d7688");
+    ctx.strokeStyle = "rgba(30,38,56,.55)";
+    ctx.lineWidth = 2;
+    for (var sy2 = 256; sy2 < 292; sy2 += 9) {
+      ctx.beginPath();
+      ctx.moveTo(176 + (292 - sy2) * 0.3, sy2);
+      ctx.lineTo(304 - (292 - sy2) * 0.3, sy2);
+      ctx.stroke();
+    }
+    /* 左の櫓 */
+    floorWall(140, 240, 32, 40, [1, 0]);
+    roof(156, 240, 58, 20);
+    /* 右の櫓 */
+    floorWall(308, 234, 34, 46, [0, 1]);
+    roof(325, 234, 60, 20);
+    /* 天守：三層 */
+    floorWall(196, 214, 88, 34, [1, 0, 1]);
+    roof(240, 214, 118, 22);
+    floorWall(210, 170, 60, 24, [0, 1]);
+    roof(240, 170, 86, 20);
+    floorWall(222, 128, 36, 24, [1]);
+    roof(240, 128, 62, 22);
+    /* 鯱（金） */
+    rect(236, 100, 8, 8, "#ffd968");
+    poly([[236, 100], [244, 100], [240, 92]], "#ffb84d");
+    /* 松 */
+    pine(52, 326, 1);
+    pine(428, 330, 1.1);
+    pine(118, 306, 0.7);
+    pine(368, 308, 0.75);
+
+    /* ルート */
+    var clearedUpTo = -1;
+    STAGES.forEach(function (stage, i) {
+      if (isCleared(stage)) clearedUpTo = STAGE_ROUTE_INDEX[i];
+    });
+    function routePath(from, to) {
+      ctx.beginPath();
+      ctx.moveTo(ROUTE[from][0], ROUTE[from][1]);
+      for (var k = from + 1; k <= to; k++) ctx.lineTo(ROUTE[k][0], ROUTE[k][1]);
+      ctx.stroke();
+    }
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.strokeStyle = "#0b1e5b"; ctx.lineWidth = 9;
+    routePath(0, ROUTE.length - 1);
+    ctx.strokeStyle = "#3fa9f5"; ctx.lineWidth = 5;
+    routePath(0, ROUTE.length - 1);
+    if (clearedUpTo > 0) {
+      ctx.strokeStyle = "#ffd968"; ctx.lineWidth = 5;
+      routePath(0, clearedUpTo);
+    }
+    /* スタート地点 */
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(ROUTE[0][0], ROUTE[0][1], 5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#0b1e5b"; ctx.lineWidth = 2; ctx.stroke();
+
+    /* ステージ地点 */
+    var blinkOn = Math.floor(now / 380) % 2 === 0;
+    STAGES.forEach(function (stage, i) {
+      var cleared = isCleared(stage);
+      var playable = isPlayable(i);
+      ctx.beginPath();
+      ctx.arc(stage.x, stage.y, 11, 0, Math.PI * 2);
+      ctx.fillStyle = cleared ? "#ffd968" : (playable ? "#ff5a3c" : "#5a6a8a");
+      ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = cleared ? "#7a5200" : "#fff";
+      ctx.font = "bold 13px DotGothic16, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(cleared ? "✓" : (playable ? String(i + 1) : "?"),
+                   stage.x, stage.y + 1);
+      /* 選択中は点滅する輪 */
+      if (i === selected && blinkOn) {
+        ctx.beginPath();
+        ctx.arc(stage.x, stage.y, 17, 0, Math.PI * 2);
+        ctx.strokeStyle = "#ffe066"; ctx.lineWidth = 3; ctx.stroke();
+      }
+    });
+
+    /* 現在地のカエル（ぴょんぴょん跳ねる） */
+    var cur = STAGES[currentIndex()];
+    var hop = Math.abs(Math.sin(now / 320)) * 7;
+    drawFrog(cur.x, cur.y - 26 - hop, 2);
+  }
+
+  function renderStageInfo() {
+    var stage = STAGES[selected];
+    var playable = isPlayable(selected);
+    stageName.textContent = "";
+    stageName.appendChild(document.createTextNode(
+      "STAGE " + (selected + 1) + "　" + (playable || isCleared(stage)
+        ? stage.name : "？？？")));
+    if (playable && stage.kari) {
       var kari = document.createElement("span");
       kari.className = "kari";
-      kari.textContent = game.kari;
-      name.appendChild(kari);
+      kari.textContent = stage.kari;
+      stageName.appendChild(kari);
     }
-    var desc = document.createElement("div");
-    desc.className = "desc";
-    desc.textContent = game.desc || "";
-    body.appendChild(name);
-    body.appendChild(desc);
-    btn.appendChild(cursor);
-    btn.appendChild(body);
-    btn.addEventListener("click", function () {
-      if (state !== "menu") return;
-      select(i, true);
-      decide();
-    });
-    btn.addEventListener("mouseenter", function () {
-      if (state === "menu" && selected !== i) select(i, true);
-    });
-    menuList.appendChild(btn);
-    items.push(btn);
-  });
+    if (isCleared(stage)) {
+      var mark = document.createElement("span");
+      mark.className = "clearMark";
+      mark.textContent = "★ クリア済み！";
+      stageName.appendChild(mark);
+    }
+    stageDesc.textContent = playable || isCleared(stage)
+      ? stage.desc
+      : "まだ ひみつ…　まえのステージを クリアしよう";
+  }
 
   function select(i, sound) {
-    selected = (i + GAMES.length) % GAMES.length;
-    items.forEach(function (el, j) {
-      el.classList.toggle("selected", j === selected);
-    });
+    var next = Math.max(0, Math.min(STAGES.length - 1, i));
+    if (next === selected) return;
+    selected = next;
+    renderStageInfo();
     if (sound) sndMove();
   }
 
   function decide() {
-    var game = GAMES[selected];
-    if (game.locked) {
+    if (!isPlayable(selected)) {
       sndLocked();
-      var el = items[selected];
-      el.classList.remove("shake");
-      void el.offsetWidth; /* アニメーション再始動 */
-      el.classList.add("shake");
+      stageInfo.classList.remove("shake");
+      void stageInfo.offsetWidth; /* アニメーション再始動 */
+      stageInfo.classList.add("shake");
       return;
     }
     sndSelect();
-    window.location.href = game.url;
-  }
-
-  function openMenu() {
-    if (state !== "title") return;
-    state = "menu";
-    menuOpenedAt = Date.now();
-    titleView.classList.add("hidden");
-    menuView.classList.remove("hidden");
-    select(0, false);
-    sndStart();
-  }
-
-  function backToTitle() {
-    if (state !== "menu") return;
-    state = "title";
-    menuView.classList.add("hidden");
-    titleView.classList.remove("hidden");
+    openStageStory();
   }
 
   /* ===== 入力：タップ／クリック ===== */
-  titleView.addEventListener("click", openMenu);
+  titleView.addEventListener("click", openStory);
+  storyView.addEventListener("click", function (e) {
+    if (e.target === skipBtn) return;
+    nextStory();
+  });
+  skipBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (state === "story") finishStory();
+  });
+  mapCanvas.addEventListener("click", function (e) {
+    if (state !== "map") return;
+    var r = mapCanvas.getBoundingClientRect();
+    var mx = (e.clientX - r.left) / r.width * 480;
+    var my = (e.clientY - r.top) / r.height * 360;
+    var best = -1, bestDist = 44;
+    STAGES.forEach(function (stage, i) {
+      var d = Math.hypot(stage.x - mx, stage.y - my);
+      if (d < bestDist) { bestDist = d; best = i; }
+    });
+    if (best >= 0) {
+      if (best !== selected) select(best, true);
+      decide();
+    }
+  });
 
   /* ===== 入力：キーボード ===== */
   document.addEventListener("keydown", function (e) {
+    var key = e.key;
+    var confirm = key === "Enter" || key === " " || key === "z" || key === "Z";
     if (state === "title") {
-      if (e.key === "Enter" || e.key === " " || e.key === "z" || e.key === "Z") {
-        e.preventDefault();
-        openMenu();
+      if (confirm) { e.preventDefault(); openStory(); }
+      return;
+    }
+    if (state === "story") {
+      if (confirm && !e.repeat && Date.now() - viewOpenedAt > 250) {
+        e.preventDefault(); nextStory();
+      } else if (key === "Escape" || key === "x" || key === "X") {
+        finishStory();
       }
       return;
     }
-    /* メニュー中 */
-    if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+    /* マップ中 */
+    if (key === "ArrowRight" || key === "ArrowUp" ||
+        key === "d" || key === "D" || key === "w" || key === "W") {
       e.preventDefault(); select(selected + 1, true);
-    } else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+    } else if (key === "ArrowLeft" || key === "ArrowDown" ||
+               key === "a" || key === "A" || key === "s" || key === "S") {
       e.preventDefault(); select(selected - 1, true);
-    } else if (e.key === "Enter" || e.key === " " || e.key === "z" || e.key === "Z") {
+    } else if (confirm) {
       e.preventDefault();
-      /* タイトルを開いた同じキー押しっぱなしで即決定しない */
-      if (!e.repeat && Date.now() - menuOpenedAt > 250) decide();
-    } else if (e.key === "Escape" || e.key === "x" || e.key === "X") {
+      if (!e.repeat && Date.now() - viewOpenedAt > 250) decide();
+    } else if (key === "Escape" || key === "x" || key === "X") {
       backToTitle();
     }
   });
 
-  /* ===== 入力：ゲームパッド（十字キー／左スティック＋A／START、Bで戻る） ===== */
+  /* ===== 入力：ゲームパッド ===== */
   var padPrev = {};
-  var padAxisPrev = 0;
+  var padAxisPrev = { x: 0, y: 0 };
   function padPressed(pad, index) {
     var b = pad.buttons[index];
     var now = !!(b && b.pressed);
@@ -327,29 +687,54 @@
       if (pads[i] && pads[i].connected) { pad = pads[i]; break; }
     }
     if (pad) {
-      var up = padPressed(pad, 12);
-      var down = padPressed(pad, 13);
-      var aBtn = padPressed(pad, 0);
-      var bBtn = padPressed(pad, 1);
+      var up = padPressed(pad, 12), down = padPressed(pad, 13);
+      var left = padPressed(pad, 14), right = padPressed(pad, 15);
+      var aBtn = padPressed(pad, 0), bBtn = padPressed(pad, 1);
       var startBtn = padPressed(pad, 9);
-      /* 左スティック上下（倒しっぱなしで連続移動しないようエッジ判定） */
-      var axisY = pad.axes.length > 1 ? pad.axes[1] : 0;
-      var axisDir = axisY > 0.55 ? 1 : (axisY < -0.55 ? -1 : 0);
-      var axisEdge = axisDir !== 0 && axisDir !== padAxisPrev;
-      padAxisPrev = axisDir;
+      var ax = pad.axes.length > 0 ? pad.axes[0] : 0;
+      var ay = pad.axes.length > 1 ? pad.axes[1] : 0;
+      var dirX = ax > 0.55 ? 1 : (ax < -0.55 ? -1 : 0);
+      var dirY = ay > 0.55 ? 1 : (ay < -0.55 ? -1 : 0);
+      var edgeX = dirX !== 0 && dirX !== padAxisPrev.x;
+      var edgeY = dirY !== 0 && dirY !== padAxisPrev.y;
+      padAxisPrev.x = dirX; padAxisPrev.y = dirY;
 
       if (state === "title") {
-        if (aBtn || startBtn) openMenu();
+        if (aBtn || startBtn) openStory();
+      } else if (state === "story") {
+        if ((aBtn || startBtn) && Date.now() - viewOpenedAt > 300) nextStory();
+        else if (bBtn) finishStory();
       } else {
-        if (down || (axisEdge && axisDir > 0)) select(selected + 1, true);
-        else if (up || (axisEdge && axisDir < 0)) select(selected - 1, true);
-        else if ((aBtn || startBtn) && Date.now() - menuOpenedAt > 300) decide();
-        else if (bBtn) backToTitle();
+        if (right || up || (edgeX && dirX > 0) || (edgeY && dirY < 0)) {
+          select(selected + 1, true);
+        } else if (left || down || (edgeX && dirX < 0) || (edgeY && dirY > 0)) {
+          select(selected - 1, true);
+        } else if ((aBtn || startBtn) && Date.now() - viewOpenedAt > 300) {
+          decide();
+        } else if (bBtn) {
+          backToTitle();
+        }
       }
     }
     requestAnimationFrame(pollPad);
   }
   requestAnimationFrame(pollPad);
+
+  /* マップ表示中だけ描き直す（カエルの跳ね・選択の点滅） */
+  function loop(now) {
+    if (state === "map") drawMap(now || 0);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  /* ゲームから「氷室城へもどる」で戻ってきた時はマップから */
+  if (/[?&]map\b/.test(window.location.search)) {
+    state = "map";
+    selected = currentIndex();
+    while (selected > 0 && !isPlayable(selected)) selected--;
+    renderStageInfo();
+    show(mapView);
+  }
 })();
 </script>
 </body>
