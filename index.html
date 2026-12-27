@@ -231,14 +231,21 @@
   var selected = 0;
   var viewOpenedAt = 0;
 
-  /* ===== クリア記録（各ゲームが localStorage に書き込む） =====
-     形式: {"cleared":{"hoshi-no-kitsune":true}} */
-  var progress = {};
-  try {
-    progress = JSON.parse(localStorage.getItem("himuro-jou-progress") || "{}");
-  } catch (e) { progress = {}; }
+  /* ===== 進行状況（セーブはしない。常にステージ1から） =====
+     クリア数は保存せず、画面遷移のURLパラメータ（?cleared=<数>）で
+     その回の中だけ引き継ぐ。パラメータ無しで開けば常にステージ1から。
+     タイトルから始めた時もステージ1にリセットする（openStory参照）。 */
+  var clearedCount = 0;
+  var clearedMatch = /[?&]cleared=(\d+)\b/.exec(window.location.search);
+  if (clearedMatch) {
+    clearedCount = Math.min(STAGES.length, parseInt(clearedMatch[1], 10));
+  }
   function isCleared(stage) {
-    return !!(progress.cleared && progress.cleared[stage.id]);
+    return STAGES.indexOf(stage) < clearedCount;
+  }
+  /* ミニゲームへ進む時は現在のクリア数をURLで渡す */
+  function stageUrl(stage) {
+    return stage.url + "?cleared=" + clearedCount;
   }
   /* 現在地：最初にクリアしていないステージ（全クリアならてっぺん） */
   function currentIndex() {
@@ -312,6 +319,7 @@
   }
   function openStory() {
     if (state !== "title") return;
+    clearedCount = 0;   /* タイトルから始める時は常にステージ1から */
     state = "story";
     storyKind = "intro";
     storyPages = STORY;
@@ -326,7 +334,7 @@
   function openStageStory() {
     var stage = STAGES[selected];
     if (!stage.story || !stage.story.length) {
-      window.location.href = stage.url;
+      window.location.href = stageUrl(stage);
       return;
     }
     state = "story";
@@ -341,7 +349,7 @@
   }
   function finishStory() {
     if (storyKind === "stage") {
-      window.location.href = STAGES[selected].url;
+      window.location.href = stageUrl(STAGES[selected]);
     } else {
       openMap();
     }
@@ -780,9 +788,9 @@
   }
   requestAnimationFrame(loop);
 
-  /* ゲームから戻ってきた時はマップから。
-     クリア直後（?map&from=<クリアしたステージ番号>）は、カエルが
-     次の地点まで進む演出の後、次が遊べれば自動でそのステージへ進む。 */
+  /* ゲームから戻ってきた時はマップから（進行は?cleared=<クリア数>で受ける）。
+     クリア直後（?map&from=<クリアしたステージ番号>&cleared=<クリア数>）は、
+     カエルが次の地点まで進む演出の後、次が遊べれば自動でそのステージへ進む。 */
   if (/[?&]map\b/.test(window.location.search)) {
     state = "map";
     selected = currentIndex();

@@ -447,6 +447,14 @@
   };
   var best = null;
   try { var b = localStorage.getItem("ring-flight-best-v3"); if (b) best = parseFloat(b); } catch (e) {}
+  /* 氷室城の進行はセーブしない。クリア数はURL（?cleared=<数>）で
+     その回の中だけ引き継ぎ、戻るリンクにも付けておく。 */
+  var clearedBefore = 0;
+  var clearedMatch = /[?&]cleared=(\d+)\b/.exec(window.location.search);
+  if (clearedMatch) clearedBefore = parseInt(clearedMatch[1], 10);
+  document.querySelectorAll(".backLink").forEach(function (a) {
+    a.href = "../../?map&cleared=" + clearedBefore;
+  });
 
   function rand(a, b) { return a + Math.random() * (b - a); }
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -964,13 +972,6 @@
     }
     bestTime.textContent = (isBest ? "自己ベスト更新！　" : "") + "ベスト " + best.toFixed(2) +
       " 秒　／　撃破 " + state.kills + "機　／　残りシールド " + Math.ceil(state.hp);
-    /* 大元マップ用にクリア記録を残す */
-    try {
-      var prog = JSON.parse(localStorage.getItem("himuro-jou-progress") || "{}");
-      prog.cleared = prog.cleared || {};
-      prog.cleared["hoshi-no-kitsune"] = true;
-      localStorage.setItem("himuro-jou-progress", JSON.stringify(prog));
-    } catch (e) {}
     clearScreen.classList.remove("hidden");
     sndClear();
     commLine("clear");
@@ -978,7 +979,8 @@
        マップ側でカエルが次の地点まで進む演出になる。 */
     if (clearAdvanceTimer) clearTimeout(clearAdvanceTimer);
     clearAdvanceTimer = setTimeout(function () {
-      window.location.href = "../../?map&from=0";
+      window.location.href = "../../?map&from=0&cleared=" +
+        Math.max(clearedBefore, 1);
     }, 3200);
   }
   function gameOver() {
