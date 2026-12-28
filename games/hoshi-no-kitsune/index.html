@@ -709,7 +709,7 @@
 
   // ---------- 通信画面 ----------
   // 通信相手はここで設定する（トモコは茶髪、カタルは金髪の女の子。
-  // ワビスケは糸目の男の子。顔は仮）。
+  // ワビスケは糸目でつり目の男の子。顔は仮）。
   // みんな戦闘機に乗って一緒に戦う味方なので、肩書は付けない。
   // name（名前）を書き換えれば表示が変わる。
   // img に顔画像のファイル名（例 "comm-wingman.png"）を入れ、同フォルダに
@@ -792,7 +792,7 @@
       else { c.moveTo(66, 104); c.quadraticCurveTo(73, 110, 80, 104); }
       c.stroke();
     } else {
-      // 男の子（ワビスケ）：短い髪・帽子・糸目
+      // 男の子（ワビスケ）：短い髪・帽子・糸目でつり目
       p([[34,126],[42,62],[72,38],[104,62],[112,126]], "#f2c79b");       // 顔
       p([[28,66],[42,30],[72,16],[104,30],[118,66],[96,52],[50,52]], member.dark); // 帽子・ヘルメット
       p([[42,30],[72,16],[104,30],[96,52],[50,52]], member.color);
@@ -802,10 +802,10 @@
       c.fillRect(62, 27, 20, 8);                                          // ワッペン
       c.fillStyle = "#172033";
       c.fillRect(50, 70, 14, 4); c.fillRect(82, 70, 14, 4);               // 眉
-      c.strokeStyle = "#172033"; c.lineWidth = 3; c.lineCap = "round";   // 糸目の細い目
+      c.strokeStyle = "#172033"; c.lineWidth = 3; c.lineCap = "round";   // 糸目でつり目の細い目（外側へ上がる）
       c.beginPath();
-      c.moveTo(51, 82); c.quadraticCurveTo(58, 86, 65, 82);
-      c.moveTo(81, 82); c.quadraticCurveTo(88, 86, 95, 82);
+      c.moveTo(50, 77); c.quadraticCurveTo(58, 79, 66, 84);
+      c.moveTo(96, 77); c.quadraticCurveTo(88, 79, 80, 84);
       c.stroke();
       c.strokeStyle = "#7a3b25"; c.lineWidth = 4; c.lineCap = "round";
       c.beginPath();
