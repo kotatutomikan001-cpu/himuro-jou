@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>対戦！ミニうつろ｜風雲！氷室城</title>
+<title>決戦！ミニうつろ｜風雲！氷室城</title>
 <meta name="description" content="風雲！氷室城の2つ目のミニゲーム。分割して反対側へ飛ぶミニうつろを、ごしゅの球で倒そう！">
 <meta property="og:type" content="website">
-<meta property="og:title" content="対戦！ミニうつろ｜風雲！氷室城">
+<meta property="og:title" content="決戦！ミニうつろ｜風雲！氷室城">
 <meta property="og:description" content="分割して反対側へ飛ぶミニうつろを、ごしゅの球で倒そう！">
 <meta property="og:url" content="https://kotatutomikan001-cpu.github.io/himuro-jou/games/taiseng-mini-utsuro/">
 <meta property="og:image" content="https://kotatutomikan001-cpu.github.io/himuro-jou/ogp.jpg">
@@ -108,7 +108,7 @@
     <div id="titleScreen" class="overlay">
       <div class="panel">
         <div class="smallTitle">風雲！氷室城　STAGE 2</div>
-        <h1><span class="vs">対戦！</span>ミニうつろ</h1>
+        <h1><span class="vs">決戦！</span>ミニうつろ</h1>
         <div class="desc">
           ミニうつろは 分割して 反対側へ飛んでくる！<br>
           再構成の直後、<span class="weak">光る目</span>が開いた時だけ 球が効くぞ！
@@ -116,7 +116,8 @@
         <div class="controls pcOnly">
           移動：←→キー／A・Dキー（左スティック）<br>
           ジャンプ：↑キー／Wキー／スペース（Aボタン）<br>
-          球を飛ばす：Zキー／Jキー（B・Xボタン）
+          球を飛ばす：Zキー／Jキー（B・Xボタン）<br>
+          開始：Aボタン／STARTボタン
         </div>
         <div class="controls touchOnly">
           移動：◀ ▶ボタン<br>
@@ -277,19 +278,20 @@
           sx: startX, sy: startY, ex: endX, ey: endY,
           x: startX, y: startY, delay: 0, seq: 0,
           sortKey: order * 2 + r,
-          dur: 1.4 + Math.random() * 0.2,
-          wave: 26 + Math.random() * 30,
-          waveFreq: 2.2 + Math.random() * 1.6,
+          dur: 2.25 + Math.random() * 0.15,
+          wave: 14 + Math.random() * 16,
+          waveFreq: 1.5 + Math.random() * 0.8,
           phase: Math.random() * Math.PI * 2,
           detached: false, arrived: false, flip: toSide < 0
         });
       }
     }
     /* いっぺんに全部小さくならず、1パーツ外れるごとに1人移動する。
-       0.11秒間隔で1つずつ外れて飛び出す */
+       0.24秒間隔で1つずつ外れて飛び出し、飛行もゆっくりにして
+       順番に来るのが分かる・避けられる速さにする。 */
     pieces.slice()
       .sort(function (a, b) { return a.sortKey - b.sortKey; })
-      .forEach(function (p, i) { p.seq = i; p.delay = i * 0.11; });
+      .forEach(function (p, i) { p.seq = i; p.delay = i * 0.24; });
     boss.fromSide = boss.side;
     boss.phase = "fly";
     boss.phaseAt = now;
@@ -400,7 +402,8 @@
   bindTouch("btnJump", "jump");
   bindTouch("btnShoot", "shoot");
 
-  var padPrev = {};
+  var padPrev = null;
+  var padSeenId = null;
   function padButton(pad, i) {
     var b = pad.buttons[i];
     var now = !!(b && b.pressed);
@@ -411,9 +414,23 @@
   function readPad() {
     var input = { left: false, right: false, jump: false, shoot: false };
     var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    var foundPad = false;
     for (var i = 0; i < pads.length; i++) {
       var pad = pads[i];
       if (!pad || !pad.connected) continue;
+      foundPad = true;
+      var padKey = pad.index + ":" + pad.id;
+      if (padPrev === null || padSeenId !== padKey) {
+        /* 最初に見えた時の押しっぱなしを「押した」と誤認しない。
+           前の画面からA／STARTを押したままでも、タイトルを
+           読み飛ばさず、一度離して押し直した時だけ開始する。 */
+        padPrev = {};
+        padSeenId = padKey;
+        for (var bi = 0; bi < pad.buttons.length; bi++) {
+          padPrev[bi] = !!(pad.buttons[bi] && pad.buttons[bi].pressed);
+        }
+        break;
+      }
       var ax = pad.axes.length ? pad.axes[0] : 0;
       input.left = ax < -0.35 || padButton(pad, 14).held;
       input.right = ax > 0.35 || padButton(pad, 15).held;
@@ -428,6 +445,10 @@
       if ((start.pressed || jump.pressed) &&
           (state === "title" || state === "over")) startGame();
       break;
+    }
+    if (!foundPad) {
+      padPrev = null;
+      padSeenId = null;
     }
     return input;
   }
@@ -445,6 +466,8 @@
   }
   function startGame() {
     if (state === "playing" || state === "clear") return;
+    jumpQueued = false;
+    shootQueued = false;
     resetGame();
     state = "playing";
     stateAt = performance.now() / 1000;
@@ -509,9 +532,15 @@
     });
     sparks = sparks.filter(function (s) { return now - s.at < 0.28; });
     if (shake > 0) shake = Math.max(0, shake - dt * 26);
-    if (state !== "playing") return;
-
+    /* タイトル／ゲームオーバー画面でもA・STARTを受け付けるため、
+       プレイ中かどうかに関わらず毎フレームパッドを読む。 */
     var pad = readPad();
+    if (state !== "playing") {
+      jumpQueued = false;
+      shootQueued = false;
+      return;
+    }
+
     var left = keys["arrowleft"] || keys["a"] || touch.left || pad.left;
     var right = keys["arrowright"] || keys["d"] || touch.right || pad.right;
     var jumpHeld = keys["arrowup"] || keys["w"] || keys[" "] ||

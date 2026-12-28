@@ -196,7 +196,7 @@
         "うつろ姫の待つ氷室城へ向かう空は、\n敵機でいっぱいだ！",
         "星のきつねでリングを10個くぐり、\n城への道を開け！\nバレルロールで敵の弾をはじき返せ！"
       ] },
-    { id: "taiseng-mini-utsuro", name: "対戦！ミニうつろ",
+    { id: "taiseng-mini-utsuro", name: "決戦！ミニうつろ",
       desc: "分割して反対側へ飛ぶミニうつろを、球で倒せ！",
       url: "games/taiseng-mini-utsuro/", x: 155, y: 228,
       story: [
@@ -271,7 +271,15 @@
   var advanceFrom = -1;
   var advanceStart = 0;
   var ADVANCE_MS = 1600;
+  /* 到着してすぐ切り替えるとステージ名・説明が読めないので、
+     到着後もしばらくマップに留まる。入力すれば早めに進める。 */
+  var ADVANCE_READ_MS = 4000;
+  var advanceReadHintShown = false;
   function isAdvancing() { return advanceFrom >= 0; }
+  function isAdvanceWaiting() {
+    return isAdvancing() &&
+      performance.now() - advanceStart >= ADVANCE_MS;
+  }
 
   /* 操作説明は端末に合わせて片方だけ出す */
   var isTouch = false;
@@ -284,9 +292,10 @@
   storyHint.textContent = isTouch
     ? "タップで つぎへ"
     : "Enter／Aボタンで つぎへ　Xキー／Bボタンで スキップ";
-  mapHint.textContent = isTouch
+  var normalMapHint = isTouch
     ? "つぎのステージを タップ！"
     : "Enter／Aボタンで つぎのステージへ";
+  mapHint.textContent = normalMapHint;
 
   /* ===== 効果音（Web Audio・矩形波のレトロ音） ===== */
   var audioCtx = null;
@@ -391,11 +400,14 @@
     show(mapView);
     sndStart();
   }
-  /* クリア後のカエル移動が終わったら、次が遊べるステージなら
-     そのままステージ前ストーリーへ自動で進む。次が未解放（？？？）なら
-     マップで止まる。 */
+  /* クリア後のカエル移動と到着後の読み時間（ADVANCE_READ_MS）が
+     終わったら、次が遊べるステージならそのままステージ前ストーリーへ
+     自動で進む。次が未解放（？？？）ならマップで止まる。
+     読み時間中に入力があった場合もここを通って進む。 */
   function finishAdvance() {
     advanceFrom = -1;
+    advanceReadHintShown = false;
+    mapHint.textContent = normalMapHint;
     selected = currentIndex();
     renderStageInfo();
     if (state === "map" && isPlayable(selected)) {
@@ -665,7 +677,11 @@
   }
 
   function decide() {
-    if (isAdvancing()) return;
+    if (isAdvancing()) {
+      /* 移動中は待つ。到着後の読み時間中なら入力で早めに進める。 */
+      if (isAdvanceWaiting()) finishAdvance();
+      return;
+    }
     selected = currentIndex();
     if (!isPlayable(selected)) {
       sndLocked();
@@ -687,6 +703,10 @@
   skipBtn.addEventListener("click", function (e) {
     e.stopPropagation();
     if (state === "story") finishStory();
+  });
+  mapView.addEventListener("click", function () {
+    /* 到着後の読み時間中は、どこをタップ／クリックしても進める */
+    if (state === "map" && isAdvanceWaiting()) decide();
   });
   mapCanvas.addEventListener("click", function (e) {
     if (state !== "map") return;
@@ -785,8 +805,17 @@
   function loop(now) {
     if (state === "map") {
       drawMap(now || 0);
-      if (isAdvancing() && (now || 0) - advanceStart >= ADVANCE_MS) {
-        finishAdvance();
+      if (isAdvancing()) {
+        var elapsed = (now || 0) - advanceStart;
+        if (elapsed >= ADVANCE_MS && !advanceReadHintShown) {
+          advanceReadHintShown = true;
+          mapHint.textContent = isTouch
+            ? "ステージの せつめいを よんでね　タップで すすむ"
+            : "ステージの せつめいを よんでね　Enter／Aボタンで すすむ";
+        }
+        if (elapsed >= ADVANCE_MS + ADVANCE_READ_MS) {
+          finishAdvance();
+        }
       }
     }
     requestAnimationFrame(loop);
@@ -807,6 +836,8 @@
       if (from >= 0 && from < currentIndex()) {
         advanceFrom = from;
         advanceStart = performance.now();
+        advanceReadHintShown = false;
+        mapHint.textContent = "カエルが つぎのステージへ すすんでいる…";
         sndSelect();
       }
     }
