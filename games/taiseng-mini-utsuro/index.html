@@ -337,7 +337,9 @@
   var pieces = [];
   var sparks = [];
 
-  var PLAYER_MAX = 28, BOSS_MAX = 20;
+  /* 体力は五分五分：ごしゅもミニうつろも30目盛り。
+     ダメージもどちらも1回3目盛りなので、どちらも10回で決着する */
+  var PLAYER_MAX = 30, BOSS_MAX = 30;
   var player = null, boss = null;
 
   function resetGame() {
@@ -737,7 +739,7 @@
         var dy = (s.y - wp.y) / (WAPPEN_RY + s.r);
         if (dx * dx + dy * dy <= 1) {
           if (now >= boss.hitUntil) {
-            boss.hp = Math.max(0, boss.hp - 2);
+            boss.hp = Math.max(0, boss.hp - 3);
             boss.hitUntil = now + 0.35;
             boss.flashUntil = now + 0.16;
             if (boss.hp <= 0) {

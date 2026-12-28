@@ -656,7 +656,9 @@
   function toggleBgm() {
     bgmOn = !bgmOn;
     saveBgmSetting();
-    if (bgmOn) { if (state.mode === "playing") startBgm(false); }
+    if (bgmOn) {
+      if (state.mode === "playing" || state.mode === "clear") startBgm(false);
+    }
     else {
       if (bgmFadeTimer) clearInterval(bgmFadeTimer);
       bgm.pause(); bgm.volume = bgmVol;
@@ -677,12 +679,14 @@
   /* パッド開始などで自動再生が止められた時、次のキー／タッチで開始する */
   ["pointerdown", "keydown"].forEach(function (ev) {
     window.addEventListener(ev, function () {
-      if (bgmOn && bgm.paused && (state.mode === "playing")) startBgm(false);
+      if (bgmOn && bgm.paused &&
+          (state.mode === "playing" || state.mode === "clear")) startBgm(false);
     });
   });
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) { if (!bgm.paused) bgm.pause(); }
-    else if (bgmOn && (state.mode === "playing")) startBgm(false);
+    else if (bgmOn &&
+             (state.mode === "playing" || state.mode === "clear")) startBgm(false);
   });
   updateBgmUi();
 
@@ -1164,8 +1168,10 @@
 
   // ---------- 開始／クリア ----------
   var clearAdvanceTimer = null;
+  var clearBgmFadeTimer = null;
   function startGame() {
     if (clearAdvanceTimer) { clearTimeout(clearAdvanceTimer); clearAdvanceTimer = null; }
+    if (clearBgmFadeTimer) { clearTimeout(clearBgmFadeTimer); clearBgmFadeTimer = null; }
     state.mode = "playing";
     state.px = 0; state.py = 0.1; state.vx = 0; state.vy = 0;
     state.pitch = 0; state.yaw = 0; state.roll = 0; state.rollAngle = 0;
@@ -1203,7 +1209,8 @@
   }
   function clearGame() {
     state.mode = "clear";
-    stopBgm();
+    /* 音楽はパッと止めず、クリア画面でもそのまま流して余韻を残す。
+       マップへ戻る直前にゆっくりフェードアウトする（下のタイマー） */
     document.body.classList.remove("playing");
     resultTime.textContent = state.time.toFixed(2) + " 秒";
     var isBest = (best === null || state.time < best);
@@ -1223,6 +1230,14 @@
        見せてから進む（最低5.6秒） */
     var clearWaitMs = Math.max(5600,
       comm.active ? (comm.text.length / 30 + 4.5) * 1000 : 0);
+    /* 遷移の2.4秒前からゆっくりフェードアウトして余韻を残す */
+    if (clearBgmFadeTimer) clearTimeout(clearBgmFadeTimer);
+    clearBgmFadeTimer = setTimeout(function () {
+      clearBgmFadeTimer = null;
+      if (!bgm.paused) {
+        fadeBgmTo(0, 2400, function () { bgm.pause(); bgm.volume = bgmVol; });
+      }
+    }, Math.max(0, clearWaitMs - 2400));
     clearAdvanceTimer = setTimeout(function () {
       window.location.href = "../../?map&from=0&cleared=" +
         Math.max(clearedBefore, 1);

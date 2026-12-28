@@ -349,10 +349,11 @@
   function sndSelect() { beep(1047, .1, 0); beep(1568, .18, .09); }
   function sndLocked() { beep(196, .14, 0, .045); beep(165, .2, .12, .045); }
 
-  /* ===== タイトル画面のBGM（title_bgm.mp3） =====
+  /* ===== 大元のBGM（title_bgm.mp3） =====
      ブラウザの自動再生制限のため、開いた直後は音が出ないことがある。
      その場合は最初の入力で音楽だけを開始し、もう一度の入力で
-     ストーリーへ進む。ストーリー／マップへ進むとフェードアウトして止まる。
+     ストーリーへ進む。スタートした後はストーリー／マップでも
+     音楽は止めずに継続する（ミニゲームへ移るとページが変わるので止まる）。
      ON/OFFと音量は各ミニゲームのBGMと共通で保存する。 */
   var bgmToggle = document.getElementById("bgmToggle");
   var bgmVolume = document.getElementById("bgmVolume");
@@ -395,17 +396,13 @@
     }, 40);
   }
   function startTitleBgm() {
-    if (!bgmOn || state !== "title") return;
+    if (!bgmOn) return;
     if (!bgm.paused) { fadeBgmTo(bgmVol, 400); updateBgmUi(); return; }
     bgm.volume = 0;
     var p = bgm.play();
     if (p && p.catch) p.catch(function () { updateBgmUi(); });
     fadeBgmTo(bgmVol, 800);
     updateBgmUi();
-  }
-  function stopTitleBgm() {
-    if (bgm.paused) return;
-    fadeBgmTo(0, 700, function () { bgm.pause(); bgm.volume = bgmVol; });
   }
   function toggleBgm() {
     bgmOn = !bgmOn;
@@ -437,15 +434,24 @@
   bgmVolume.addEventListener("input", function () {
     bgmVol = bgmVolume.value / 100;
     saveBgmSetting();
-    if (bgmOn && state === "title" && bgm.paused) startTitleBgm();
+    if (bgmOn && bgm.paused) startTitleBgm();
     else if (!bgmFadeTimer) bgm.volume = bgmVol;
     updateBgmUi();
+  });
+  /* ゲームからマップへ戻った時など、タイトル以外で音楽が止まって
+     いたら、次の入力で開始する（その入力自体は通常通り効く。
+     タイトル画面は最初の入力を音楽開始に使う決まりがあるので除く） */
+  ["pointerdown", "keydown"].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      if (ev === "keydown" && (e.key === "m" || e.key === "M")) return;
+      if (state !== "title" && bgmOn && bgm.paused) startTitleBgm();
+    });
   });
   bgm.addEventListener("playing", updateBgmUi);
   bgm.addEventListener("pause", updateBgmUi);
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) { if (!bgm.paused) bgm.pause(); }
-    else if (state === "title") startTitleBgm();
+    else startTitleBgm();
     updateBgmUi();
   });
   updateBgmUi();
@@ -459,7 +465,7 @@
   }
   function openStory() {
     if (state !== "title") return;
-    stopTitleBgm();   /* タイトル画面だけの音楽なので進んだら止める */
+    /* 音楽は止めず、ストーリー／マップでもそのまま継続する */
     clearedCount = 0;   /* タイトルから始める時は常にステージ1から */
     state = "story";
     storyKind = "intro";
@@ -548,7 +554,7 @@
     state = "title";
     show(titleView);
     bgmGateUsed = false;
-    startTitleBgm();   /* タイトルへ戻ったら音楽も再開 */
+    startTitleBgm();   /* 止まっていたら音楽を再開（鳴っていれば継続） */
   }
 
   /* ===== ステージマップ描画（和風のお城をドット絵で描く） ===== */
@@ -914,6 +920,8 @@
       var edgeY = dirY !== 0 && dirY !== padAxisPrev.y;
       padAxisPrev.x = dirX; padAxisPrev.y = dirY;
 
+      if (state !== "title" && bgmOn && bgm.paused &&
+          (aBtn || bBtn || startBtn)) startTitleBgm();
       if (state === "title") {
         if (aBtn || startBtn) titleConfirm();
       } else if (state === "story") {
@@ -972,8 +980,9 @@
       }
     }
   }
-  /* 開いた直後の自動再生を試す（制限で止められたら最初の入力で開始） */
-  if (state === "title") startTitleBgm();
+  /* 開いた直後の自動再生を試す（制限で止められたら最初の入力で開始）。
+     ゲームからマップへ戻ってきた時も、鳴らせるならそのまま音楽を流す */
+  startTitleBgm();
 })();
 </script>
 </body>
