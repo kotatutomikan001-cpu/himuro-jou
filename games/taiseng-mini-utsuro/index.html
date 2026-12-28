@@ -243,6 +243,7 @@
              fromSide: 1,          // 分割元の側（分割中だけ使う）
              phase: "form",        // "form"|"idle"|"split"|"fly"|"dying"
              phaseAt: 0, hp: BOSS_MAX, hitUntil: 0, flashUntil: 0,
+             weakUnlocked: false,  // 最初の分裂を終えて一体化するまで弱点なし
              w: 190, h: 350 };
     shots = []; pieces = []; particles = []; sparks = [];
     shake = 0;
@@ -257,7 +258,8 @@
   var SPLIT_INTERVAL = 0.5;        // 1パーツ外れるごとの間隔（秒）
   var PIECE_FLIGHT = 4.0;          // 小さなミニうつろの飛行時間（秒・+0.3まで）
   /* 一度一体化（全部くっつく）したら、しばらく動かない。
-     その間だけ胸のごしゅワッペンを狙える */
+     ただし一番最初に現れた時は弱点がなく、最初の分裂を終えて
+     一体化した後から胸のごしゅワッペンを狙えるようになる */
   var BOSS_IDLE_TIME = 4.6;         // 一体化後に動かない時間（秒）
   /* 弱点は胸のごしゅワッペン（🐸マーク）だけ。
      boss.png（413×762）の中でワッペンの中心はおよそ (219, 414)。
@@ -271,9 +273,10 @@
     return { x: bc.x + (boss.side > 0 ? WAPPEN_DX : -WAPPEN_DX),
              y: bc.y + WAPPEN_DY };
   }
-  /* 球が効くのは、全部くっついて動かなくなっている間だけ */
+  /* 球が効くのは、最初の分裂以降に全部くっついて
+     動かなくなっている間だけ。最初の出現直後は弱点がない */
   function bossWeakPointOpen(now) {
-    return !!boss && boss.phase === "idle";
+    return !!boss && boss.weakUnlocked && boss.phase === "idle";
   }
 
   /* ===== ボス：1パーツずつ外れて小さなミニうつろで反対側へ飛び、
@@ -359,8 +362,10 @@
               Math.sin(pt * Math.PI);
       });
       if (allArrived) {
-        /* 全パーツが到着して一体化完了。ここからしばらく動かない */
+        /* 全パーツが到着して一体化完了。ここからしばらく動かない。
+           最初の分裂を終えたこの一体化から弱点が発生する */
         pieces = [];
+        boss.weakUnlocked = true;
         boss.phase = "idle";
         boss.phaseAt = now;
         sndForm();
@@ -606,8 +611,9 @@
     updateBoss(now, dt);
 
     /* 球の移動と当たり判定。
-       当たり判定があるのは、全部くっついて動かなくなっている間の
-       胸のごしゅワッペン（🐸マーク）だけ。ワッペン以外の場所は
+       当たり判定があるのは、最初の分裂以降に全部くっついて
+       動かなくなっている間の胸のごしゅワッペン（🐸マーク）だけ。
+       最初の出現直後はワッペンにも判定がなく、ワッペン以外の場所も
        球が当たっても効かず、そのまま通り抜ける（火花と音で
        「効いていない」ことだけ知らせる）。 */
     var bc = bossCenter(boss.side);
@@ -615,7 +621,7 @@
     shots = shots.filter(function (s) {
       s.x += s.vx * dt;
       if (s.x < ARENA_L - 20 || s.x > ARENA_R + 20) return false;
-      if (boss.phase === "idle") {
+      if (bossWeakPointOpen(now)) {
         var dx = (s.x - wp.x) / (WAPPEN_RX + s.r);
         var dy = (s.y - wp.y) / (WAPPEN_RY + s.r);
         if (dx * dx + dy * dy <= 1) {
@@ -641,8 +647,9 @@
       if ((boss.phase === "idle" || boss.phase === "form") && !s.clanked &&
           Math.abs(s.x - bc.x) < boss.w * 0.42 &&
           s.y > bc.y - boss.h * 0.47 && s.y < bc.y + boss.h * 0.47 &&
-          Math.abs(s.y - wp.y) > WAPPEN_RY + s.r) {
-        /* ワッペン以外に当たっても効かない */
+          (!bossWeakPointOpen(now) ||
+           Math.abs(s.y - wp.y) > WAPPEN_RY + s.r)) {
+        /* 弱点が発生していない時やワッペン以外に当たっても効かない */
         s.clanked = true;
         sndClank();
         sparks.push({ x: s.x, y: s.y, at: now });
@@ -865,7 +872,8 @@
     ctx.restore();
 
     /* 弱点：胸のごしゅワッペン（🐸マーク）。
-       全部くっついて動かなくなっている間、光る輪で示す */
+       最初の分裂以降、全部くっついて動かなくなっている間だけ
+       光る輪で示す（最初の出現直後は表示しない） */
     if (bossWeakPointOpen(now)) {
       var wp = bossWappenCenter();
       var pulse = 1 + Math.sin(now * 10) * 0.12;
