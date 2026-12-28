@@ -111,7 +111,8 @@
         <h1><span class="vs">決戦！</span>ミニうつろ</h1>
         <div class="desc">
           ミニうつろは 分割して 反対側へ飛んでくる！<br>
-          再構成の直後、<span class="weak">光る目</span>が開いた時だけ 球が効くぞ！
+          全部くっついた後は しばらく動かない！<br>
+          胸の<span class="weak">ごしゅワッペン（🐸マーク）</span>だけに 球が効くぞ！
         </div>
         <div class="controls pcOnly">
           移動：←→キー／A・Dキー（左スティック）<br>
@@ -247,11 +248,28 @@
   function bossCenter(side) {
     return { x: side > 0 ? 812 : 216, y: FLOOR_Y - boss.h / 2 };
   }
-  /* 弱点が開くのは再構成（idle開始）直後だけ */
-  function bossVulnerable(now) {
-    if (!boss || boss.phase !== "idle") return false;
-    var t = now - boss.phaseAt;
-    return t > 0.45 && t < 2.15;
+  /* 分割パーツはさらにゆっくり：外れる間隔と飛行時間を延ばし、
+     1人ずつ順番に来るのがはっきり分かる・避けられる速さにする */
+  var SPLIT_INTERVAL = 0.36;        // 1パーツ外れるごとの間隔（秒）
+  var PIECE_FLIGHT = 3.05;          // 小さなミニうつろの飛行時間（秒・+0.3まで）
+  /* 一度一体化（全部くっつく）したら、しばらく動かない。
+     その間だけ胸のごしゅワッペンを狙える */
+  var BOSS_IDLE_TIME = 4.6;         // 一体化後に動かない時間（秒）
+  /* 弱点は胸のごしゅワッペン（🐸マーク）だけ。
+     boss.png（413×762）の中でワッペンの中心はおよそ (219, 414)。
+     大きな姿（190×350）での中心からのずれに換算してある。
+     ワッペン自体は小さいので、当たり判定は少し大きめに取る */
+  var WAPPEN_DX = 6, WAPPEN_DY = 15;
+  var WAPPEN_RX = 27, WAPPEN_RY = 25;
+  function bossWappenCenter() {
+    var bc = bossCenter(boss.side);
+    /* 反転した姿ではワッペンの左右位置も入れ替わる */
+    return { x: bc.x + (boss.side > 0 ? WAPPEN_DX : -WAPPEN_DX),
+             y: bc.y + WAPPEN_DY };
+  }
+  /* 球が効くのは、全部くっついて動かなくなっている間だけ */
+  function bossWeakPointOpen(now) {
+    return !!boss && boss.phase === "idle";
   }
 
   /* ===== ボス：1パーツずつ外れて小さなミニうつろで反対側へ飛び、
@@ -278,7 +296,7 @@
           sx: startX, sy: startY, ex: endX, ey: endY,
           x: startX, y: startY, delay: 0, seq: 0,
           sortKey: order * 2 + r,
-          dur: 2.25 + Math.random() * 0.15,
+          dur: PIECE_FLIGHT + Math.random() * 0.3,
           wave: 14 + Math.random() * 16,
           waveFreq: 1.5 + Math.random() * 0.8,
           phase: Math.random() * Math.PI * 2,
@@ -287,11 +305,11 @@
       }
     }
     /* いっぺんに全部小さくならず、1パーツ外れるごとに1人移動する。
-       0.24秒間隔で1つずつ外れて飛び出し、飛行もゆっくりにして
-       順番に来るのが分かる・避けられる速さにする。 */
+       SPLIT_INTERVAL秒間隔で1つずつ外れて飛び出し、飛行も
+       さらにゆっくりにして、順番に来るのが分かる速さにする。 */
     pieces.slice()
       .sort(function (a, b) { return a.sortKey - b.sortKey; })
-      .forEach(function (p, i) { p.seq = i; p.delay = i * 0.24; });
+      .forEach(function (p, i) { p.seq = i; p.delay = i * SPLIT_INTERVAL; });
     boss.fromSide = boss.side;
     boss.phase = "fly";
     boss.phaseAt = now;
@@ -303,7 +321,8 @@
     if (boss.phase === "form") {
       if (t > 0.9) { boss.phase = "idle"; boss.phaseAt = now; sndForm(); }
     } else if (boss.phase === "idle") {
-      if (t > 2.6) startSplit(now);
+      /* 一体化した後はしばらく動かない（ワッペンを狙う時間） */
+      if (t > BOSS_IDLE_TIME) startSplit(now);
     } else if (boss.phase === "fly") {
       var allArrived = true;
       pieces.forEach(function (p) {
@@ -336,7 +355,7 @@
               Math.sin(pt * Math.PI);
       });
       if (allArrived) {
-        /* 全パーツが到着して再生完了。そのまま弱点が開く直前の姿へ */
+        /* 全パーツが到着して一体化完了。ここからしばらく動かない */
         pieces = [];
         boss.phase = "idle";
         boss.phaseAt = now;
@@ -582,16 +601,21 @@
 
     updateBoss(now, dt);
 
-    /* 球の移動と当たり判定 */
+    /* 球の移動と当たり判定。
+       当たり判定があるのは、全部くっついて動かなくなっている間の
+       胸のごしゅワッペン（🐸マーク）だけ。ワッペン以外の場所は
+       球が当たっても効かず、そのまま通り抜ける（火花と音で
+       「効いていない」ことだけ知らせる）。 */
     var bc = bossCenter(boss.side);
+    var wp = bossWappenCenter();
     shots = shots.filter(function (s) {
       s.x += s.vx * dt;
       if (s.x < ARENA_L - 20 || s.x > ARENA_R + 20) return false;
-      if (boss.phase === "idle" || boss.phase === "form") {
-        var inX = Math.abs(s.x - bc.x) < boss.w / 2;
-        var inY = s.y > bc.y - boss.h / 2 && s.y < bc.y + boss.h / 2;
-        if (inX && inY) {
-          if (bossVulnerable(now) && now >= boss.hitUntil) {
+      if (boss.phase === "idle") {
+        var dx = (s.x - wp.x) / (WAPPEN_RX + s.r);
+        var dy = (s.y - wp.y) / (WAPPEN_RY + s.r);
+        if (dx * dx + dy * dy <= 1) {
+          if (now >= boss.hitUntil) {
             boss.hp = Math.max(0, boss.hp - 2);
             boss.hitUntil = now + 0.35;
             boss.flashUntil = now + 0.16;
@@ -600,12 +624,20 @@
             burst(s.x, s.y, 14, "#ffe066");
             if (boss.hp <= 0) gameClear(now);
           } else {
-            /* 目が閉じている時は弾かれる */
             sndClank();
             sparks.push({ x: s.x, y: s.y, at: now });
           }
           return false;
         }
+      }
+      if ((boss.phase === "idle" || boss.phase === "form") && !s.clanked &&
+          Math.abs(s.x - bc.x) < boss.w * 0.42 &&
+          s.y > bc.y - boss.h * 0.47 && s.y < bc.y + boss.h * 0.47 &&
+          Math.abs(s.y - wp.y) > WAPPEN_RY + s.r) {
+        /* ワッペン以外に当たっても効かない */
+        s.clanked = true;
+        sndClank();
+        sparks.push({ x: s.x, y: s.y, at: now });
       }
       return true;
     });
@@ -775,21 +807,24 @@
     drawImageFlipped(imgBoss, bc.x, bc.y, boss.w, boss.h, boss.side < 0);
     ctx.restore();
 
-    /* 弱点：開いた光る目（再構成直後だけ） */
-    if (bossVulnerable(now)) {
-      var ex = bc.x, ey = bc.y - boss.h * 0.30;
-      var pulse = 1 + Math.sin(now * 14) * 0.16;
+    /* 弱点：胸のごしゅワッペン（🐸マーク）。
+       全部くっついて動かなくなっている間、光る輪で示す */
+    if (bossWeakPointOpen(now)) {
+      var wp = bossWappenCenter();
+      var pulse = 1 + Math.sin(now * 10) * 0.12;
       ctx.save();
-      ctx.shadowColor = "#ffe066"; ctx.shadowBlur = 26;
-      ctx.fillStyle = "#fff7c4";
+      ctx.shadowColor = "#ffe066"; ctx.shadowBlur = 22;
+      ctx.strokeStyle = "#ffe066"; ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.ellipse(ex, ey, 30 * pulse, 17 * pulse, 0, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.ellipse(wp.x, wp.y, WAPPEN_RX * pulse, WAPPEN_RY * pulse,
+                  0, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.shadowBlur = 0;
-      ctx.fillStyle = "#ff2020";
-      ctx.beginPath(); ctx.arc(ex, ey, 10 * pulse, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#300000";
-      ctx.beginPath(); ctx.arc(ex, ey, 4.5 * pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(wp.x, wp.y, (WAPPEN_RX + 7) * pulse, (WAPPEN_RY + 7) * pulse,
+                  0, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
     }
   }
@@ -851,12 +886,12 @@
     drawGauge(16, player.hp, PLAYER_MAX, "#57e85e", "ご");
     drawGauge(52, boss.hp, BOSS_MAX, "#ff5a3c", "ミ");
 
-    if (state === "playing" && bossVulnerable(now)) {
+    if (state === "playing" && bossWeakPointOpen(now)) {
       ctx.fillStyle = "#ffe066";
       ctx.font = "26px DotGothic16, sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.shadowColor = "#000"; ctx.shadowBlur = 0;
-      ctx.fillText("いまだ！ 目をねらえ！", W / 2, 34);
+      ctx.fillText("いまだ！ 胸のごしゅワッペンをねらえ！", W / 2, 34);
     }
   }
 
@@ -879,7 +914,12 @@
     boss: function () { return boss; },
     pieces: function () { return pieces; },
     shots: function () { return shots; },
-    vulnerable: function () { return bossVulnerable(performance.now() / 1000); },
+    vulnerable: function () { return bossWeakPointOpen(performance.now() / 1000); },
+    wappen: function () { return bossWappenCenter(); },
+    timings: function () {
+      return { splitInterval: SPLIT_INTERVAL, pieceFlight: PIECE_FLIGHT,
+               idleTime: BOSS_IDLE_TIME };
+    },
     setBossHp: function (v) { boss.hp = v; },
     setPlayerHp: function (v) { player.hp = v; },
     hurtPlayer: function () {

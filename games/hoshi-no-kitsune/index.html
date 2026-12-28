@@ -75,28 +75,28 @@
   #fireBtn:active { transform:scale(.93); }
   body.playing #fireBtn { display:block; }
   /* 通信画面：FIREボタン（右下）と重ならないよう左下に置く */
-  #comm { position:fixed; left:16px; bottom:16px; z-index:12; display:flex; gap:12px;
-    width:min(520px, calc(100vw - 136px)); min-height:92px; padding:10px 14px 10px 10px;
-    color:#eaf7ff; pointer-events:none; opacity:0; transform:translateY(10px);
-    background:linear-gradient(135deg, rgba(5,35,58,.82), rgba(7,18,48,.72));
+  #comm { position:fixed; left:16px; bottom:16px; z-index:12; display:flex; gap:14px;
+    width:min(640px, calc(100vw - 136px)); min-height:104px; padding:12px 16px 12px 12px;
+    color:#ffffff; pointer-events:none; opacity:0; transform:translateY(10px);
+    background:rgba(0,10,40,.94);
     border:2px solid rgba(116,231,255,.78); border-radius:14px;
     box-shadow:0 0 0 2px rgba(20,90,130,.35), 0 8px 24px rgba(0,0,20,.45),
       inset 0 0 24px rgba(64,190,255,.16);
     transition:opacity .22s ease, transform .22s ease; }
   #comm.show { opacity:1; transform:translateY(0); }
-  #commIcon { width:72px; height:72px; flex:0 0 72px; border:2px solid rgba(160,240,255,.85);
+  #commIcon { width:84px; height:84px; flex:0 0 84px; border:2px solid rgba(160,240,255,.85);
     border-radius:10px; background:#10233f; box-shadow:inset 0 0 14px rgba(80,210,255,.35); }
   #commBody { min-width:0; align-self:center; }
-  #commName { color:#7df0ff; font-size:14px; font-weight:bold; letter-spacing:1px;
-    margin-bottom:4px; text-shadow:0 0 8px rgba(80,220,255,.65); }
-  #commText { font-size:18px; font-weight:bold; line-height:1.45;
-    text-shadow:0 2px 3px rgba(0,0,0,.65); }
+  #commName { color:#8df3ff; font-size:17px; font-weight:bold; letter-spacing:1px;
+    margin-bottom:6px; text-shadow:2px 2px 0 #000; }
+  #commText { font-size:23px; font-weight:bold; line-height:1.55; letter-spacing:.5px;
+    text-shadow:2px 2px 0 #000; }
   @media (max-width:600px) {
-    #comm { left:10px; bottom:12px; width:calc(100vw - 124px); min-height:78px;
-      gap:9px; padding:8px 10px 8px 8px; }
-    #commIcon { width:58px; height:58px; flex-basis:58px; }
-    #commName { font-size:12px; }
-    #commText { font-size:15px; }
+    #comm { left:10px; bottom:12px; width:calc(100vw - 118px); min-height:92px;
+      gap:10px; padding:10px 12px 10px 10px; }
+    #commIcon { width:64px; height:64px; flex-basis:64px; }
+    #commName { font-size:14px; }
+    #commText { font-size:19px; }
   }
   .help { margin-top:18px; font-size:14px; line-height:1.75; font-weight:bold;
     text-shadow:0 2px 6px rgba(0,10,50,.8); max-width:min(92vw,640px);
@@ -280,7 +280,7 @@
   }
   #fireBtn:active { transform:translateY(3px); }
   #comm {
-    background:rgba(0,16,52,.86); border:4px solid #74e7ff; border-radius:0;
+    background:rgba(0,10,40,.95); border:5px solid #8df3ff; border-radius:0;
     box-shadow:inset 0 0 0 3px #145a82;
     clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),
       calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);
@@ -292,8 +292,8 @@
     clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),
       calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
   }
-  #commName { font-weight:400; font-size:15px; text-shadow:2px 2px 0 #000; }
-  #commText { font-weight:400; font-size:19px; text-shadow:2px 2px 0 #000; }
+  #commName { font-weight:400; font-size:18px; text-shadow:2px 2px 0 #000; }
+  #commText { font-weight:400; font-size:24px; line-height:1.55; text-shadow:2px 2px 0 #000; }
   @media (max-width:600px) {
     #hud { gap:5px; }
     #hud .box { padding:5px 7px; }
@@ -301,8 +301,8 @@
     #count .dots { font-size:11px; letter-spacing:1px; }
     #shield { width:36vw; }
     #shield .label { font-size:11px; gap:5px; white-space:nowrap; }
-    #commName { font-size:13px; }
-    #commText { font-size:16px; }
+    #commName { font-size:15px; }
+    #commText { font-size:20px; }
   }
 
   /* ===== 氷室城（ゲーム選択）へ戻るリンク ===== */
@@ -324,7 +324,7 @@
 
 <div id="hud">
   <div class="box" id="count">リング 0 / 10<br><span class="dots" id="dots">○○○○○○○○○○</span></div>
-  <div class="box" id="shield"><div class="label"><span>シールド</span><span id="shieldText">100</span><span id="kills">撃破 0</span></div>
+  <div class="box" id="shield"><div class="label"><span>シールド</span><span id="shieldText">100</span><span id="kills">撃破 0 / 20</span></div>
     <div id="shieldBar"><div id="shieldFill"></div></div></div>
   <div class="box" id="timer">0.00</div>
 </div>
@@ -343,7 +343,7 @@
   <a class="backLink" href="../../?map">◀ 氷室城へもどる</a>
   <div class="series"><span class="fuun">風雲！</span><span class="jou">氷室城</span></div>
   <h1><span class="ring">◎</span> 星のきつね<span class="kari">（仮）</span></h1>
-  <div class="sub">宇宙空間のリングを10個くぐろう！<br>敵の攻撃を避けて反撃し、シールドを守りきれ！</div>
+  <div class="sub">リングを10個くぐって、敵を20機撃墜しよう！<br>両方そろってクリアだ。シールドを守りきれ！</div>
   <button class="btn" id="startBtn">スタート</button>
   <div class="blink">PRESS START BUTTON</div>
   <div class="help" id="helpTouch">
@@ -366,7 +366,7 @@
 
 <div class="overlay hidden" id="clearScreen">
   <h1>クリア！</h1>
-  <div class="sub">リング10個くぐった！</div>
+  <div class="sub">リング10個通過＆敵20機撃墜！</div>
   <div class="result" id="resultTime">0.00 秒</div>
   <div class="best" id="bestTime"></div>
   <div class="blink">つぎのステージへ すすむ…</div>
@@ -430,7 +430,8 @@
   resize();
 
   // ---------- ゲーム状態 ----------
-  var GOAL = 10;
+  var GOAL = 10;              // クリア条件：リング通過数
+  var KILL_GOAL = 20;         // クリア条件：敵撃墜数（両方そろってクリア）
   var RING_R = 0.62;          // リング半径（ワールド単位）
   var PX_MAX = 1.7, PY_MIN = -0.95, PY_MAX = 1.05;
   var state = {
@@ -592,12 +593,25 @@
 
 
   // ---------- 通信画面 ----------
-  // 顔アイコンは仮画像。実画像を用意したら drawCommIcon() の中身を差し替える。
+  // 通信相手はここで設定する（トモコ／カタルは女の子、ワビスケは男の子。顔は仮）。
+  // name（名前）と role（役職）を書き換えれば表示が変わる。
+  // img に顔画像のファイル名（例 "comm-wingman.png"）を入れ、同フォルダに
+  // その画像を置くと、仮のポリゴン顔の代わりにその画像が表示される。
+  // img が空の間は color / dark / accent の色で仮の顔を描く。
+  // セリフは下の commLine() の中にある。
   var COMM_MEMBERS = {
-    wingman:  { name: "アオイ", role: "相棒",   color: "#37c8ff", dark: "#145da8", accent: "#ffe066" },
-    mechanic: { name: "ゴン太", role: "整備士", color: "#ffb84d", dark: "#9a5a16", accent: "#7dff9a" },
-    commander:{ name: "ミサキ", role: "司令官", color: "#ff7db8", dark: "#8e2c63", accent: "#b9f3ff" }
+    wingman:  { name: "トモコ", role: "相棒",   girl: true,  img: "", color: "#37c8ff", dark: "#145da8", accent: "#ffe066" },
+    mechanic: { name: "カタル", role: "整備士", girl: true,  img: "", color: "#ffb84d", dark: "#9a5a16", accent: "#7dff9a" },
+    commander:{ name: "ワビスケ", role: "司令官", girl: false, img: "", color: "#2fbf71", dark: "#14532d", accent: "#ffe066" }
   };
+  Object.keys(COMM_MEMBERS).forEach(function (id) {
+    var m = COMM_MEMBERS[id];
+    if (!m.img) return;
+    var im = new Image();
+    im.onload = function () { m._imgReady = true; };
+    im.src = m.img;
+    m._img = im;
+  });
   var comm = {
     active: false, member: null, text: "", elapsed: 0, duration: 0,
     priority: 0, nextChatAt: 12, lastFireAt: -99, lastEnemyAt: -99,
@@ -617,6 +631,17 @@
     bg.addColorStop(0, "#173a66"); bg.addColorStop(1, "#07162e");
     c.fillStyle = bg; c.fillRect(0, 0, w, h);
 
+    // 顔画像が設定されていれば、仮の顔の代わりに表示する（中央で切り取る）
+    if (member._imgReady && member._img) {
+      var im = member._img;
+      var scale = Math.max(w / im.width, h / im.height) * (talking ? 1.04 : 1);
+      var dw = im.width * scale, dh = im.height * scale;
+      c.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      c.fillStyle = "rgba(160,240,255,.10)";
+      for (var sy = 4; sy < h; sy += 9) c.fillRect(0, sy, w, 2);
+      return;
+    }
+
     // カクカクした仮の顔（ヘルメット／帽子つきポリゴン風）
     function p(pts, fill) {
       c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
@@ -624,20 +649,49 @@
       c.closePath(); c.fillStyle = fill; c.fill();
       c.strokeStyle = "rgba(220,250,255,.45)"; c.lineWidth = 2; c.stroke();
     }
-    p([[34,126],[42,62],[72,38],[104,62],[112,126]], "#f2c79b");       // 顔
-    p([[28,66],[42,30],[72,16],[104,30],[118,66],[96,52],[50,52]], member.dark); // 帽子・ヘルメット
-    p([[42,30],[72,16],[104,30],[96,52],[50,52]], member.color);
-    p([[28,66],[50,52],[48,92],[34,108]], member.dark);                 // 横の装備
-    p([[118,66],[96,52],[98,92],[112,108]], member.dark);
-    c.fillStyle = member.accent;
-    c.fillRect(62, 27, 20, 8);                                          // ワッペン
-    c.fillStyle = "#172033";
-    c.fillRect(52, 78, 11, 7); c.fillRect(84, 78, 11, 7);               // 目
-    c.strokeStyle = "#7a3b25"; c.lineWidth = 4; c.lineCap = "round";
-    c.beginPath();
-    if (talking) { c.moveTo(62, 104); c.lineTo(84, 104); }
-    else { c.moveTo(63, 106); c.quadraticCurveTo(73, 100, 83, 106); }
-    c.stroke();
+    if (member.girl) {
+      // 女の子（トモコ／カタル）：長い髪・リボン・まつげ・ほっぺ
+      p([[26,140],[30,58],[48,26],[73,18],[98,26],[116,58],[120,140],[104,140],[108,84],[104,58],[42,58],[38,84],[42,140]], member.dark); // 長い髪
+      p([[40,126],[46,60],[73,40],[100,60],[106,126]], "#ffe0bd");       // 顔
+      p([[38,62],[48,32],[73,24],[98,32],[108,62],[94,48],[82,58],[73,46],[64,58],[52,48]], member.color); // 前髪
+      p([[30,70],[46,60],[46,94],[32,106]], member.dark);               // 通信ヘッドセット
+      p([[116,70],[100,60],[100,94],[114,106]], member.dark);
+      // リボン
+      p([[98,34],[118,22],[116,44]], member.accent);
+      p([[98,34],[116,48],[102,52]], member.accent);
+      c.fillStyle = "#ff7db8"; c.fillRect(94, 30, 9, 9);
+      // 目＋まつげ
+      c.fillStyle = "#172033";
+      c.fillRect(53, 79, 10, 8); c.fillRect(83, 79, 10, 8);
+      c.strokeStyle = "#172033"; c.lineWidth = 3; c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(50, 77); c.lineTo(65, 77); c.moveTo(81, 77); c.lineTo(96, 77);
+      c.stroke();
+      c.fillStyle = "rgba(255,130,170,.55)";                            // ほっぺ
+      c.fillRect(46, 94, 13, 6); c.fillRect(87, 94, 13, 6);
+      c.strokeStyle = "#c2546e"; c.lineWidth = 4;                       // 口
+      c.beginPath();
+      if (talking) { c.moveTo(66, 105); c.lineTo(80, 105); }
+      else { c.moveTo(66, 104); c.quadraticCurveTo(73, 110, 80, 104); }
+      c.stroke();
+    } else {
+      // 男の子（ワビスケ）：短い髪・帽子・太い眉
+      p([[34,126],[42,62],[72,38],[104,62],[112,126]], "#f2c79b");       // 顔
+      p([[28,66],[42,30],[72,16],[104,30],[118,66],[96,52],[50,52]], member.dark); // 帽子・ヘルメット
+      p([[42,30],[72,16],[104,30],[96,52],[50,52]], member.color);
+      p([[28,66],[50,52],[48,92],[34,108]], member.dark);                 // 横の装備
+      p([[118,66],[96,52],[98,92],[112,108]], member.dark);
+      c.fillStyle = member.accent;
+      c.fillRect(62, 27, 20, 8);                                          // ワッペン
+      c.fillStyle = "#172033";
+      c.fillRect(50, 70, 14, 4); c.fillRect(82, 70, 14, 4);               // 太い眉
+      c.fillRect(52, 79, 11, 7); c.fillRect(84, 79, 11, 7);               // 目
+      c.strokeStyle = "#7a3b25"; c.lineWidth = 4; c.lineCap = "round";
+      c.beginPath();
+      if (talking) { c.moveTo(62, 104); c.lineTo(84, 104); }
+      else { c.moveTo(63, 106); c.quadraticCurveTo(73, 100, 83, 106); }
+      c.stroke();
+    }
     // 通信ノイズ風の走査線
     c.fillStyle = "rgba(160,240,255,.10)";
     for (var y = 4; y < h; y += 9) c.fillRect(0, y, w, 2);
@@ -654,9 +708,10 @@
     comm.text = text;
     comm.elapsed = 0;
     comm.priority = priority;
-    comm.duration = clamp(text.length / 30 + 2.5, 3.2, 5.6);
+    comm.duration = clamp(text.length / 30 + 3.2, 3.8, 6.5);
     comm.nextChatAt = state.time + comm.duration + rand(7, 13);
     commNameEl.textContent = comm.member.name + "（" + comm.member.role + "）";
+    commNameEl.style.color = comm.member.color;
     commTextEl.textContent = "";
     commEl.classList.add("show");
     commEl.style.opacity = "1";
@@ -668,103 +723,132 @@
   function commLine(kind, dir) {
     var line;
     if (kind === "start") {
-      return commSay("commander", "全機、出撃！敵を避けてリングを10個くぐりなさい！", 2);
+      return commSay("commander", "よっしゃ、出撃や！リング10個くぐって、敵を20機撃墜するんやで！", 2);
     }
     if (kind === "pass") {
-      if (state.count === 1) return commSay("wingman", "よし、1個目！その調子、その調子！", 3);
-      if (state.count === 5) return commSay("commander", "半分通過。集中を切らすなよ。", 3);
-      if (state.count === GOAL - 1) return commSay("wingman", "あと1個！最後も決めてくれ！", 3);
+      if (state.count >= GOAL && state.kills < KILL_GOAL) {
+        if (!comm.ringDoneSaid) {
+          comm.ringDoneSaid = true;
+          return commSay("commander",
+            "リング完了や！あとは敵をあと" + (KILL_GOAL - state.kills) + "機撃墜やで！", 4);
+        }
+        line = commPick("passAfter", [
+          ["wingman", "シールド回復したよ！敵を狙っちゃえ！"],
+          ["mechanic", "いい感じ！そのまま撃ち続けちゃって！"]
+        ]);
+        return commSay(line[0], line[1], 2);
+      }
+      if (state.count === 1) return commSay("wingman", "やった、1個目！その調子、その調子♪", 3);
+      if (state.count === 5) return commSay("commander", "リング半分や！集中切らしたらあかんで！", 3);
+      if (state.count === GOAL - 1) {
+        return commSay("wingman", state.kills >= KILL_GOAL
+          ? "リングあと1個！最後もきれいに決めてね！"
+          : "リングはあと1個！撃墜も忘れちゃだめだよ！", 3);
+      }
       line = commPick(kind, [
-        ["wingman", "ナイス！きれいにくぐった！"],
-        ["mechanic", "機体の反応、良好だぜ！"],
-        ["wingman", "いいぞ、次のリングが見えてる！"],
-        ["commander", "よし、そのまま進め。"]
+        ["wingman", "ナイス！きれいにくぐれたね！"],
+        ["mechanic", "機体の反応、とっても良好だよ！"],
+        ["wingman", "いい感じ！次のリングが見えてるよ！"],
+        ["commander", "よっしゃ、そのまま進むんや！"]
       ]);
       return commSay(line[0], line[1], 3);
     }
     if (kind === "miss") {
+      if (state.count >= GOAL) {
+        return commSay("wingman", "リングはもう大丈夫！敵に集中してね！", 2);
+      }
       line = commPick(kind, [
-        ["wingman", "惜しい！次で取り返そう！"],
-        ["mechanic", "大丈夫、機体はまだ元気だ！"],
-        ["commander", "慌てるな。次のリングに集中しろ。"],
-        ["wingman", "今のは風のせいってことにしとこう！"]
+        ["wingman", "惜しい〜！次で取り返そうね！"],
+        ["mechanic", "大丈夫、機体はまだまだ元気だよ！"],
+        ["commander", "慌てたらあかん！次のリングに集中や！"],
+        ["wingman", "今のは風のせいってことにしとこっか、ふふ。"]
       ]);
       return commSay(line[0], line[1], 3);
     }
     if (kind === "enemy") {
       var dirLines = {
-        left: ["wingman", "左から敵影！横から来てるよ！"],
-        right: ["wingman", "右から敵影！横から来てるよ！"],
-        top: ["commander", "上方から敵機が降りてくる。注意しろ。"],
-        bottom: ["mechanic", "下から敵だ！足元に気をつけろ！"]
+        left: ["wingman", "左から敵影！横から来てるよ、気をつけて！"],
+        right: ["wingman", "右から敵影！横から来てるよ、気をつけて！"],
+        top: ["commander", "上から敵機が降りてくるで！注意や！"],
+        bottom: ["mechanic", "下から敵だよ！足元に気をつけてね！"]
       };
       if (dir && dirLines[dir]) {
         return commSay(dirLines[dir][0], dirLines[dir][1], 3);
       }
       line = commPick(kind, [
-        ["wingman", "敵影接近！こっちに来てるよ！"],
-        ["commander", "敵機を確認。リングと両方に注意しろ。"],
-        ["mechanic", "敵のエンジン反応だ。シールドを守れよ！"]
+        ["wingman", "敵影が近づいてる！こっちに来てるよ！"],
+        ["commander", "敵機確認や！リングと両方に注意するんやで！"],
+        ["mechanic", "敵のエンジン反応だよ。シールドを守ってね！"]
       ]);
       return commSay(line[0], line[1], 3);
     }
     if (kind === "hit") {
       line = commPick(kind, [
-        ["mechanic", "被弾したぞ！シールドを確認しろ！"],
-        ["wingman", "大丈夫！？無理しないで！"],
-        ["commander", "落ち着け。敵弾の軌道を見ろ。"]
+        ["mechanic", "被弾しちゃった！シールドを確認して！"],
+        ["wingman", "大丈夫！？無理しちゃだめだよ！"],
+        ["commander", "落ち着くんや！敵弾の軌道をよく見るんやで！"]
       ]);
       return commSay(line[0], line[1], 4);
     }
     if (kind === "lowhp") {
-      return commSay("mechanic", "シールドが危険域だ！リングをくぐって回復しろ！", 5);
+      return commSay("mechanic", "シールドが危険だよ！リングをくぐって回復して！", 5);
     }
     if (kind === "kill") {
+      if (state.kills >= KILL_GOAL && state.count < GOAL) {
+        return commSay("commander",
+          "撃墜ノルマ達成や！あとはリングをあと" + (GOAL - state.count) + "個くぐるんや！", 4);
+      }
+      if (state.kills === KILL_GOAL - 1) {
+        return commSay("wingman", "撃墜あと1機！もう少しだよ、がんばって！", 3);
+      }
+      if (state.kills === 10) {
+        return commSay("commander", "撃墜10機、半分や！その調子で行くんやで！", 3);
+      }
       line = commPick(kind, [
-        ["wingman", "撃破！やったね！"],
-        ["commander", "敵機撃墜を確認。よく狙った。"],
-        ["mechanic", "いい射撃だ！そのままリングへ！"]
+        ["wingman", "撃破！やったね、すごいすごい！"],
+        ["commander", "撃墜確認や！よう狙ったな！"],
+        ["mechanic", "いい射撃！そのままリングへ行ってね！"]
       ]);
       return commSay(line[0], line[1], 3);
     }
     if (kind === "deflect") {
       line = commPick(kind, [
-        ["wingman", "ローリングで弾いた！かっこいい！"],
-        ["commander", "見事だ。その回転、防御にも使えるな。"],
-        ["mechanic", "今の弾き方、機体が喜んでるぞ！"]
+        ["wingman", "ローリングで弾いた！かっこよかったよ！"],
+        ["commander", "見事や！その回転、防御にも使えるんやな！"],
+        ["mechanic", "今の弾き方、機体も喜んでるみたい！"]
       ]);
       return commSay(line[0], line[1], 3);
     }
     if (kind === "gameover") {
-      return commSay("commander", "応答しろ！……回収班を向かわせる。よく戦った。", 5);
+      return commSay("commander", "応答せえ！……回収班を向かわせるで。よう戦ったな。", 5);
     }
     if (kind === "barrel") {
       line = commPick(kind, [
-        ["wingman", "出た、バレルロール！"],
-        ["mechanic", "おいおい、機体が悲鳴を上げてるぞ！"],
-        ["commander", "見事な回転だ。だが前を見ろ。"]
+        ["wingman", "出た出た、バレルロール！"],
+        ["mechanic", "わわ、機体が悲鳴を上げてるよ〜！"],
+        ["commander", "見事な回転や！けど前も見るんやで！"]
       ]);
       return commSay(line[0], line[1], 3);
     }
     if (kind === "fire") {
       line = commPick(kind, [
-        ["mechanic", "いい射撃だ。敵の動きをよく見ろよ！"],
-        ["wingman", "その調子！敵を近づけさせないで！"],
-        ["commander", "弾は無限だが、油断はするなよ。"]
+        ["mechanic", "いい射撃だね。敵の動きをよく見てね！"],
+        ["wingman", "その調子！敵を近づけさせないでね！"],
+        ["commander", "弾は無限やけど、油断したらあかんで！"]
       ]);
       return commSay(line[0], line[1], 1);
     }
     if (kind === "clear") {
       return commSay("commander",
-        "全リング通過を確認。よくやった、帰還を許可する！（" + state.time.toFixed(2) + "秒）", 5);
+        "リングも撃墜も両方確認や！ようやった、帰還してええで！（" + state.time.toFixed(2) + "秒）", 5);
     }
     // 何もない時の雑談
     line = commPick("chat", [
-      ["wingman", "宇宙って広いなあ。迷子にならないでよ？"],
-      ["mechanic", "帰ったら機体の点検だ。傷は付けないでくれよ？"],
-      ["commander", "通信は良好。敵影に注意を続けろ。"],
-      ["wingman", "次のリング、どっちに来るかな……。"],
-      ["mechanic", "エンジン音、今日は特にいい感じだ。"]
+      ["wingman", "宇宙って広いねえ。迷子にならないでよ？"],
+      ["mechanic", "帰ったら機体の点検だよ。傷は付けないでね？"],
+      ["commander", "通信は良好や！敵影に注意を続けるんやで！"],
+      ["wingman", "次のリング、どっちに来るかな……ふふ。"],
+      ["mechanic", "エンジン音、今日は特にいい感じだね。"]
     ]);
     return commSay(line[0], line[1], 1);
   }
@@ -884,7 +968,10 @@
     if (byPlayer) {
       state.kills++;
       updateHud();
-      if (state.time - comm.lastKillAt > 5) {
+      if (checkClear()) return;
+      // 節目（10機／あと1機／ノルマ達成）は間隔を空けずに伝える
+      if (state.kills === 10 || state.kills === KILL_GOAL - 1 ||
+          state.kills === KILL_GOAL || state.time - comm.lastKillAt > 5) {
         comm.lastKillAt = state.time;
         commLine("kill");
       }
@@ -951,7 +1038,7 @@
     state.count = 0; state.time = 0; state.flash = 0; state.shake = 0;
     comm.active = false; comm.priority = 0; comm.lastFireAt = -99; comm.nextChatAt = 12;
     comm.lastEnemyAt = -99; comm.lastHitAt = -99; comm.lastKillAt = -99;
-    comm.lastDeflectAt = -99; comm.lowHpWarned = false;
+    comm.lastDeflectAt = -99; comm.lowHpWarned = false; comm.ringDoneSaid = false;
     commEl.classList.remove("show"); commEl.style.opacity = "";
     resetRings();
     titleScreen.classList.add("hidden");
@@ -960,6 +1047,16 @@
     updateHud();
     beep(660, 0.12, "sine", 0.1);
     commLine("start");
+  }
+  // クリア条件はリング10個通過かつ敵20機撃墜。片方だけでは終わらず、
+  // リングも敵も出続ける（リング通過の回復もそのまま使える）。
+  function checkClear() {
+    if (state.mode !== "playing") return false;
+    if (state.count >= GOAL && state.kills >= KILL_GOAL) {
+      clearGame();
+      return true;
+    }
+    return false;
   }
   function clearGame() {
     state.mode = "clear";
@@ -991,8 +1088,9 @@
     spawnParticles(state.px, state.py, 1, 70,
       ["#fff3b0", "#ffb84d", "#ff5a4d", "#9aa5b1"], 1.5);
     sndExplosion(true);
-    overResult.textContent = "リング " + state.count + " / " + GOAL;
-    overStats.textContent = "撃破 " + state.kills + "機　／　生存 " + state.time.toFixed(2) + " 秒";
+    overResult.textContent = "リング " + state.count + " / " + GOAL +
+      "　／　撃破 " + state.kills + " / " + KILL_GOAL;
+    overStats.textContent = "生存 " + state.time.toFixed(2) + " 秒";
     overScreen.classList.remove("hidden");
     commLine("gameover");
   }
@@ -1001,7 +1099,8 @@
   document.getElementById("retryBtn").addEventListener("click", startGame);
 
   function updateHud() {
-    countEl.firstChild.textContent = "リング " + state.count + " / " + GOAL;
+    countEl.firstChild.textContent = "リング " + state.count + " / " + GOAL +
+      (state.count >= GOAL ? " ✓" : "");
     var d = "";
     for (var i = 0; i < GOAL; i++) d += (i < state.count ? "●" : "○");
     dotsEl.textContent = d;
@@ -1009,7 +1108,8 @@
     var hpRate = clamp(state.hp / state.maxHp, 0, 1);
     shieldFill.style.width = (hpRate * 100) + "%";
     shieldText.textContent = Math.ceil(state.hp);
-    killsEl.textContent = "撃破 " + state.kills;
+    killsEl.textContent = "撃破 " + state.kills + " / " + KILL_GOAL +
+      (state.kills >= KILL_GOAL ? " ✓" : "");
     if (hpRate <= 0.3) shieldEl.classList.add("low"); else shieldEl.classList.remove("low");
   }
 
@@ -1245,14 +1345,15 @@
         var dx = state.px - r.x, dy = state.py - r.y;
         if (Math.sqrt(dx * dx + dy * dy) < RING_R) {
           r.st = "pass";
-          state.count++;
+          if (state.count < GOAL) state.count++;
           state.hp = Math.min(state.maxHp, state.hp + 8);
           if (state.hp > 35) comm.lowHpWarned = false;
           state.flash = 0.9;
-          state.flashText = state.count + " / " + GOAL;
+          state.flashText = (state.count >= GOAL && state.kills < KILL_GOAL)
+            ? "リング完了！ 撃破あと" + (KILL_GOAL - state.kills) + "機"
+            : state.count + " / " + GOAL;
           updateHud();
-          if (state.count >= GOAL) { clearGame(); }
-          else { sndPass(); commLine("pass"); }
+          if (!checkClear()) { sndPass(); commLine("pass"); }
         } else {
           r.st = "miss";
           state.shake = 0.25;
@@ -1897,7 +1998,9 @@
   // 検証用に公開
   window.RingFlight = {
     state: state, start: startGame, step: step, render: render,
-    startBarrel: startBarrel, pollPad: pollPad, fire: fire, GOAL: GOAL,
+    startBarrel: startBarrel, pollPad: pollPad, fire: fire,
+    GOAL: GOAL, KILL_GOAL: KILL_GOAL, checkClear: checkClear,
+    COMM_MEMBERS: COMM_MEMBERS,
     comm: comm, commSay: commSay, commLine: commLine,
     spawnEnemy: spawnEnemy, damagePlayer: damagePlayer, gameOver: gameOver,
     inputState: function () {
