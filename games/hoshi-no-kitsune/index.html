@@ -305,6 +305,25 @@
     #commText { font-size:20px; }
   }
 
+
+  /* ===== BGMの操作（タイトル／ゲームオーバー画面の右下） ===== */
+  #bgmControls { position:fixed; right:12px; top:12px; z-index:20;
+    display:flex; align-items:center; gap:10px;
+    background:rgba(0,10,60,.85); border:3px solid #eaf6ff; padding:8px 12px;
+    clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),
+      calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
+    filter:drop-shadow(4px 4px 0 rgba(0,0,0,.55)); color:#fff;
+    font-family:"DotGothic16","Hiragino Maru Gothic ProN",sans-serif; }
+  #bgmControls.hidden { display:none; }
+  #bgmToggle { font-family:inherit; font-size:16px; letter-spacing:1px;
+    color:#ffe066; background:none; border:none; cursor:pointer; padding:2px; }
+  #bgmVolume { width:96px; accent-color:#ffb84d; cursor:pointer; }
+  @media (max-width:600px) {
+    #bgmControls { right:8px; top:8px; gap:7px; padding:6px 9px; }
+    #bgmToggle { font-size:14px; }
+    #bgmVolume { width:64px; }
+  }
+
   /* ===== 氷室城（ゲーム選択）へ戻るリンク ===== */
   .backLink { display:inline-block; margin-top:18px; padding:8px 18px;
     color:#bfe3ff; text-decoration:none; letter-spacing:2px;
@@ -330,6 +349,13 @@
 </div>
 
 <button id="fireBtn">FIRE</button>
+
+<div id="bgmControls">
+  <button id="bgmToggle" type="button">♪ BGM ON</button>
+  <input id="bgmVolume" type="range" min="0" max="100" value="40"
+    aria-label="BGMの音量">
+</div>
+
 
 <div id="comm" aria-live="polite">
   <canvas id="commIcon" width="144" height="144"></canvas>
@@ -575,6 +601,91 @@
       src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t0);
     } catch (e) {}
   }
+
+  /* ===== BGM（bgm.mp3・ゲーム中ループ） =====
+     ON/OFFと音量は大元タイトル画面のBGMと共通で保存する。Mキーでも切替。 */
+  var bgmToggle = document.getElementById("bgmToggle");
+  var bgmVolume = document.getElementById("bgmVolume");
+  var bgmControls = document.getElementById("bgmControls");
+  var bgm = new Audio("bgm.mp3");
+  bgm.loop = true;
+  bgm.preload = "auto";
+  var bgmOn = true, bgmVol = 0.4;
+  try {
+    bgmOn = localStorage.getItem("himuro-bgm-on") !== "0";
+    var savedVol = parseFloat(localStorage.getItem("himuro-bgm-vol"));
+    if (!isNaN(savedVol)) bgmVol = Math.min(1, Math.max(0, savedVol));
+  } catch (e) {}
+  bgm.volume = bgmVol;
+  bgmVolume.value = String(Math.round(bgmVol * 100));
+  var bgmFadeTimer = null;
+  function saveBgmSetting() {
+    try {
+      localStorage.setItem("himuro-bgm-on", bgmOn ? "1" : "0");
+      localStorage.setItem("himuro-bgm-vol", String(bgmVol));
+    } catch (e) {}
+  }
+  function updateBgmUi() {
+    bgmToggle.textContent = bgmOn ? "♪ BGM ON" : "♪ BGM OFF";
+  }
+  function fadeBgmTo(target, ms, done) {
+    if (bgmFadeTimer) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
+    var from = bgm.volume, t0 = Date.now();
+    bgmFadeTimer = setInterval(function () {
+      var r = Math.min(1, (Date.now() - t0) / ms);
+      bgm.volume = from + (target - from) * r;
+      if (r >= 1) {
+        clearInterval(bgmFadeTimer); bgmFadeTimer = null;
+        if (done) done();
+      }
+    }, 40);
+  }
+  function startBgm(restart) {
+    if (!bgmOn) return;
+    if (restart) { try { bgm.currentTime = 0; } catch (e) {} }
+    if (!bgm.paused) { fadeBgmTo(bgmVol, 400); return; }
+    bgm.volume = 0;
+    var p = bgm.play();
+    if (p && p.catch) p.catch(function () {});
+    fadeBgmTo(bgmVol, 800);
+  }
+  function stopBgm() {
+    if (bgm.paused) return;
+    fadeBgmTo(0, 700, function () { bgm.pause(); bgm.volume = bgmVol; });
+  }
+  function toggleBgm() {
+    bgmOn = !bgmOn;
+    saveBgmSetting();
+    if (bgmOn) { if (state.mode === "playing") startBgm(false); }
+    else {
+      if (bgmFadeTimer) clearInterval(bgmFadeTimer);
+      bgm.pause(); bgm.volume = bgmVol;
+    }
+    updateBgmUi();
+  }
+  bgmToggle.addEventListener("click", function (e) {
+    e.stopPropagation(); toggleBgm();
+  });
+  ["pointerdown", "click"].forEach(function (ev) {
+    bgmControls.addEventListener(ev, function (e) { e.stopPropagation(); });
+  });
+  bgmVolume.addEventListener("input", function () {
+    bgmVol = bgmVolume.value / 100;
+    saveBgmSetting();
+    if (!bgmFadeTimer) bgm.volume = bgmVol;
+  });
+  /* パッド開始などで自動再生が止められた時、次のキー／タッチで開始する */
+  ["pointerdown", "keydown"].forEach(function (ev) {
+    window.addEventListener(ev, function () {
+      if (bgmOn && bgm.paused && (state.mode === "playing")) startBgm(false);
+    });
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { if (!bgm.paused) bgm.pause(); }
+    else if (bgmOn && (state.mode === "playing")) startBgm(false);
+  });
+  updateBgmUi();
+
   function sndRoll() {
     try {
       var ac = audioCtx(), t0 = ac.currentTime;
@@ -703,12 +814,14 @@
     c.font = "17px DotGothic16, sans-serif"; c.textAlign = "right";
     c.fillText("?", w - 8, 22);
   }
-  function commSay(memberId, text, priority) {
+  function commSay(memberId, text, priority, force) {
     priority = priority || 1;
     // 表示直後の通信は上書きしない（早すぎて読めないため）。
     // 同じ優先度以下は3.4秒、より重要な通信でも1.8秒、
     // 最優先（クリア・撃墜・シールド危険）でも1.2秒は表示する。
-    if (comm.active) {
+    // ただしクリア時のワビスケの通信だけは、直前の通信に阻まれて
+    // 出ないことがないよう force で必ず表示する。
+    if (comm.active && !force) {
       var minShow = priority >= 5 ? 1.2 :
         (priority > comm.priority ? 1.8 : 3.4);
       if (comm.elapsed < Math.min(minShow, comm.duration - 0.7)) return false;
@@ -853,7 +966,7 @@
     }
     if (kind === "clear") {
       return commSay("commander",
-        "リングも撃墜も両方確認や！ようやった！さっさと姫さん助けてこい！（" + state.time.toFixed(2) + "秒）", 5);
+        "リングも撃墜も両方確認や！ようやった！さっさと姫さん助けてこい！（" + state.time.toFixed(2) + "秒）", 5, true);
     }
     // 何もない時の雑談
     line = commPick("chat", [
@@ -1057,6 +1170,8 @@
     titleScreen.classList.add("hidden");
     clearScreen.classList.add("hidden");
     overScreen.classList.add("hidden");
+    bgmControls.classList.add("hidden");
+    startBgm(true);   /* ゲーム中ループ（開始ごとに最初から） */
     updateHud();
     beep(660, 0.12, "sine", 0.1);
     commLine("start");
@@ -1073,6 +1188,7 @@
   }
   function clearGame() {
     state.mode = "clear";
+    stopBgm();
     document.body.classList.remove("playing");
     resultTime.textContent = state.time.toFixed(2) + " 秒";
     var isBest = (best === null || state.time < best);
@@ -1088,11 +1204,14 @@
     /* 「もう一度」などの選択は出さず、結果を短く見せて自動で次へ進む。
        マップ側でカエルが次の地点まで進む演出になる。 */
     if (clearAdvanceTimer) clearTimeout(clearAdvanceTimer);
-    /* ワビスケの通信を読み切れるよう、少し長めに見せてから進む */
+    /* ワビスケの通信を読み切れるよう、全文が出てから4.5秒は
+       見せてから進む（最低5.6秒） */
+    var clearWaitMs = Math.max(5600,
+      comm.active ? (comm.text.length / 30 + 4.5) * 1000 : 0);
     clearAdvanceTimer = setTimeout(function () {
       window.location.href = "../../?map&from=0&cleared=" +
         Math.max(clearedBefore, 1);
-    }, 5600);
+    }, clearWaitMs);
   }
   function gameOver() {
     if (state.mode !== "playing") return;
@@ -1106,6 +1225,8 @@
       "　／　撃破 " + state.kills + " / " + KILL_GOAL;
     overStats.textContent = "生存 " + state.time.toFixed(2) + " 秒";
     overScreen.classList.remove("hidden");
+    stopBgm();
+    bgmControls.classList.remove("hidden");
     commLine("gameover");
   }
   document.getElementById("startBtn").addEventListener("click", startGame);
@@ -1133,6 +1254,7 @@
   window.addEventListener("keydown", function (e) {
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].indexOf(e.key) >= 0) e.preventDefault();
     keys[e.key.toLowerCase()] = true;
+    if ((e.key === "m" || e.key === "M") && !e.repeat) toggleBgm();
     if ((e.key === "Enter" || e.key === " ") &&
         (state.mode === "title" || state.mode === "over")) startGame();
     // 左右キー2回押しでバレルロール

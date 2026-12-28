@@ -127,6 +127,25 @@
     margin-top:2px; text-shadow:1px 1px 0 #000; }
   #mapPanel .hint { margin-top:10px; }
   #mapPanel .copyright { margin-top:10px; }
+
+  /* ===== タイトルBGMの操作（右下） ===== */
+  #bgmControls { position:absolute; right:12px; bottom:12px; z-index:3;
+    display:flex; align-items:center; gap:10px; cursor:default;
+    background:rgba(0,10,60,.85); border:3px solid #eaf6ff; padding:8px 12px;
+    clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),
+      calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
+    filter:drop-shadow(4px 4px 0 rgba(0,0,0,.55)); color:#fff; }
+  #bgmToggle { font-family:inherit; font-size:16px; letter-spacing:1px;
+    color:#ffe066; background:none; border:none; cursor:pointer; padding:2px; }
+  #bgmVolume { width:96px; accent-color:#ffb84d; cursor:pointer; }
+  #bgmHint { font-size:13px; color:#bfe3ff; letter-spacing:1px;
+    text-shadow:1px 1px 0 #000; white-space:nowrap; }
+  @media (max-width:600px) {
+    #bgmControls { right:8px; bottom:8px; gap:7px; padding:6px 9px; }
+    #bgmToggle { font-size:14px; }
+    #bgmVolume { width:64px; }
+    #bgmHint { display:none; }
+  }
   @media (max-height:560px) {
     #mapPanel { padding:12px 12px 10px; }
     #mapPanel h1 { font-size:min(6vw,26px); }
@@ -144,6 +163,12 @@
     <img src="title.jpg" alt="風雲！氷室城">
     <div class="pressCover"></div>
     <div class="pressStart">PRESS START BUTTON</div>
+  </div>
+  <div id="bgmControls">
+    <button id="bgmToggle" type="button">♪ BGM ON</button>
+    <input id="bgmVolume" type="range" min="0" max="100" value="40"
+      aria-label="BGMの音量">
+    <div id="bgmHint"></div>
   </div>
 </div>
 
@@ -324,6 +349,107 @@
   function sndSelect() { beep(1047, .1, 0); beep(1568, .18, .09); }
   function sndLocked() { beep(196, .14, 0, .045); beep(165, .2, .12, .045); }
 
+  /* ===== タイトル画面のBGM（title_bgm.mp3） =====
+     ブラウザの自動再生制限のため、開いた直後は音が出ないことがある。
+     その場合は最初の入力で音楽だけを開始し、もう一度の入力で
+     ストーリーへ進む。ストーリー／マップへ進むとフェードアウトして止まる。
+     ON/OFFと音量は各ミニゲームのBGMと共通で保存する。 */
+  var bgmToggle = document.getElementById("bgmToggle");
+  var bgmVolume = document.getElementById("bgmVolume");
+  var bgmHint = document.getElementById("bgmHint");
+  var bgm = new Audio("title_bgm.mp3");
+  bgm.loop = true;
+  bgm.preload = "auto";
+  var bgmOn = true, bgmVol = 0.4;
+  try {
+    bgmOn = localStorage.getItem("himuro-bgm-on") !== "0";
+    var savedVol = parseFloat(localStorage.getItem("himuro-bgm-vol"));
+    if (!isNaN(savedVol)) bgmVol = Math.min(1, Math.max(0, savedVol));
+  } catch (e) {}
+  bgm.volume = bgmVol;
+  bgmVolume.value = String(Math.round(bgmVol * 100));
+  var bgmFadeTimer = null;
+  var bgmGateUsed = false;   // 最初の入力を音楽開始に使ったか
+  function saveBgmSetting() {
+    try {
+      localStorage.setItem("himuro-bgm-on", bgmOn ? "1" : "0");
+      localStorage.setItem("himuro-bgm-vol", String(bgmVol));
+    } catch (e) {}
+  }
+  function updateBgmUi() {
+    bgmToggle.textContent = bgmOn ? "♪ BGM ON" : "♪ BGM OFF";
+    bgmHint.textContent = !bgmOn ? "" :
+      (!bgm.paused ? "♪ 再生中" :
+        (isTouch ? "♪ タップで音楽スタート" : "♪ クリックで音楽スタート"));
+  }
+  function fadeBgmTo(target, ms, done) {
+    if (bgmFadeTimer) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
+    var from = bgm.volume, t0 = Date.now();
+    bgmFadeTimer = setInterval(function () {
+      var r = Math.min(1, (Date.now() - t0) / ms);
+      bgm.volume = from + (target - from) * r;
+      if (r >= 1) {
+        clearInterval(bgmFadeTimer); bgmFadeTimer = null;
+        if (done) done();
+      }
+    }, 40);
+  }
+  function startTitleBgm() {
+    if (!bgmOn || state !== "title") return;
+    if (!bgm.paused) { fadeBgmTo(bgmVol, 400); updateBgmUi(); return; }
+    bgm.volume = 0;
+    var p = bgm.play();
+    if (p && p.catch) p.catch(function () { updateBgmUi(); });
+    fadeBgmTo(bgmVol, 800);
+    updateBgmUi();
+  }
+  function stopTitleBgm() {
+    if (bgm.paused) return;
+    fadeBgmTo(0, 700, function () { bgm.pause(); bgm.volume = bgmVol; });
+  }
+  function toggleBgm() {
+    bgmOn = !bgmOn;
+    saveBgmSetting();
+    if (bgmOn) startTitleBgm();
+    else { if (bgmFadeTimer) clearInterval(bgmFadeTimer); bgm.pause(); bgm.volume = bgmVol; }
+    updateBgmUi();
+  }
+  /* タイトルの決定入力。音楽がまだ鳴っていない時は、まず音楽を
+     開始してタイトルに留まる（パッド等で再生できなくても、
+     次の入力では必ず進めるよう1回だけ留まる）。 */
+  function titleConfirm() {
+    if (state !== "title") return;
+    if (bgmOn && bgm.paused && !bgmGateUsed) {
+      bgmGateUsed = true;
+      startTitleBgm();
+      return;
+    }
+    openStory();
+  }
+  bgmToggle.addEventListener("click", function (e) {
+    e.stopPropagation(); toggleBgm();
+  });
+  ["pointerdown", "click"].forEach(function (ev) {
+    document.getElementById("bgmControls").addEventListener(ev, function (e) {
+      e.stopPropagation();
+    });
+  });
+  bgmVolume.addEventListener("input", function () {
+    bgmVol = bgmVolume.value / 100;
+    saveBgmSetting();
+    if (bgmOn && state === "title" && bgm.paused) startTitleBgm();
+    else if (!bgmFadeTimer) bgm.volume = bgmVol;
+    updateBgmUi();
+  });
+  bgm.addEventListener("playing", updateBgmUi);
+  bgm.addEventListener("pause", updateBgmUi);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { if (!bgm.paused) bgm.pause(); }
+    else if (state === "title") startTitleBgm();
+    updateBgmUi();
+  });
+  updateBgmUi();
+
   /* ===== 画面遷移 ===== */
   function show(view) {
     [titleView, storyView, mapView].forEach(function (v) {
@@ -333,6 +459,7 @@
   }
   function openStory() {
     if (state !== "title") return;
+    stopTitleBgm();   /* タイトル画面だけの音楽なので進んだら止める */
     clearedCount = 0;   /* タイトルから始める時は常にステージ1から */
     state = "story";
     storyKind = "intro";
@@ -420,6 +547,8 @@
     if (state !== "map" && state !== "story") return;
     state = "title";
     show(titleView);
+    bgmGateUsed = false;
+    startTitleBgm();   /* タイトルへ戻ったら音楽も再開 */
   }
 
   /* ===== ステージマップ描画（和風のお城をドット絵で描く） ===== */
@@ -695,7 +824,7 @@
   }
 
   /* ===== 入力：タップ／クリック ===== */
-  titleView.addEventListener("click", openStory);
+  titleView.addEventListener("click", titleConfirm);
   storyView.addEventListener("click", function (e) {
     if (e.target === skipBtn) return;
     nextStory();
@@ -734,8 +863,9 @@
   document.addEventListener("keydown", function (e) {
     var key = e.key;
     var confirm = key === "Enter" || key === " " || key === "z" || key === "Z";
+    if (key === "m" || key === "M") { toggleBgm(); return; }
     if (state === "title") {
-      if (confirm) { e.preventDefault(); openStory(); }
+      if (confirm) { e.preventDefault(); titleConfirm(); }
       return;
     }
     if (state === "story") {
@@ -785,7 +915,7 @@
       padAxisPrev.x = dirX; padAxisPrev.y = dirY;
 
       if (state === "title") {
-        if (aBtn || startBtn) openStory();
+        if (aBtn || startBtn) titleConfirm();
       } else if (state === "story") {
         if ((aBtn || startBtn) && Date.now() - viewOpenedAt > 300) nextStory();
         else if (bBtn) finishStory();
@@ -842,6 +972,8 @@
       }
     }
   }
+  /* 開いた直後の自動再生を試す（制限で止められたら最初の入力で開始） */
+  if (state === "title") startTitleBgm();
 })();
 </script>
 </body>
