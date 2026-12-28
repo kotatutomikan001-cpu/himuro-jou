@@ -234,6 +234,7 @@
                face: 1, hp: PLAYER_MAX, onGround: true,
                invulnUntil: 0, shootAt: 0, hurtAt: -9, shootPoseUntil: 0 };
     boss = { side: 1,              // 1=右側, -1=左側
+             fromSide: 1,          // 分割元の側（分割中だけ使う）
              phase: "form",        // "form"|"idle"|"split"|"fly"|"dying"
              phaseAt: 0, hp: BOSS_MAX, hitUntil: 0, flashUntil: 0,
              w: 190, h: 350 };
@@ -252,7 +253,8 @@
     return t > 0.45 && t < 2.15;
   }
 
-  /* ===== ボス：分割 → 小さなミニうつろで反対側へ → 再構成 ===== */
+  /* ===== ボス：1パーツずつ外れて小さなミニうつろで反対側へ飛び、
+     到着したパーツから少しずつ再生（再構成）していく ===== */
   var COLS = 4, ROWS = 5;
   function startSplit(now) {
     var from = bossCenter(boss.side);
@@ -269,20 +271,26 @@
         var startY = from.y + relY * boss.h;
         var endX = to.x - relX * boss.w * (boss.side > 0 ? 1 : -1);
         var endY = to.y + relY * boss.h;
-        /* 飛ぶ順番：列ごとに波状に。上下の段で少しずらす */
+        /* 外れる順番：斜めの波状に、1パーツずつ順番に外れる */
         var order = (boss.side > 0 ? COLS - 1 - c : c);
-        var delay = order * 0.34 + (r % 2) * 0.13 + Math.random() * 0.05;
         pieces.push({
           sx: startX, sy: startY, ex: endX, ey: endY,
-          x: startX, y: startY, delay: delay,
-          dur: 1.55 + Math.random() * 0.25,
+          x: startX, y: startY, delay: 0, seq: 0,
+          sortKey: order * 2 + r,
+          dur: 1.4 + Math.random() * 0.2,
           wave: 26 + Math.random() * 30,
           waveFreq: 2.2 + Math.random() * 1.6,
           phase: Math.random() * Math.PI * 2,
-          arrived: false, flip: toSide < 0
+          detached: false, arrived: false, flip: toSide < 0
         });
       }
     }
+    /* いっぺんに全部小さくならず、1パーツ外れるごとに1人移動する。
+       0.11秒間隔で1つずつ外れて飛び出す */
+    pieces.slice()
+      .sort(function (a, b) { return a.sortKey - b.sortKey; })
+      .forEach(function (p, i) { p.seq = i; p.delay = i * 0.11; });
+    boss.fromSide = boss.side;
     boss.phase = "fly";
     boss.phaseAt = now;
     boss.side = toSide;
@@ -298,8 +306,26 @@
       var allArrived = true;
       pieces.forEach(function (p) {
         var pt = (t - p.delay) / p.dur;
-        if (pt <= 0) { p.x = p.sx; p.y = p.sy; allArrived = false; return; }
-        if (pt >= 1) { p.x = p.ex; p.y = p.ey; p.arrived = true; return; }
+        if (pt <= 0) {
+          /* まだ外れていない：大きな姿の一部として残っている */
+          p.x = p.sx; p.y = p.sy; allArrived = false; return;
+        }
+        if (!p.detached) {
+          /* このパーツが外れて、小さなミニうつろになって飛び出す */
+          p.detached = true;
+          beep(760, .07, 0, .022, "square", 520);
+          burst(p.sx, p.sy, 4, "#cfe8ff");
+        }
+        if (pt >= 1) {
+          p.x = p.ex; p.y = p.ey;
+          if (!p.arrived) {
+            /* 到着したパーツから、反対側の姿が少しずつ再生していく */
+            p.arrived = true;
+            beep(440 + p.seq * 22, .08, 0, .022, "square");
+            burst(p.ex, p.ey, 4, "#ffe066");
+          }
+          return;
+        }
         allArrived = false;
         var e = pt * pt * (3 - 2 * pt);            // smoothstep
         p.x = p.sx + (p.ex - p.sx) * e;
@@ -308,9 +334,11 @@
               Math.sin(pt * Math.PI);
       });
       if (allArrived) {
+        /* 全パーツが到着して再生完了。そのまま弱点が開く直前の姿へ */
         pieces = [];
-        boss.phase = "form";
+        boss.phase = "idle";
         boss.phaseAt = now;
+        sndForm();
         shake = Math.max(shake, 5);
         burst(bossCenter(boss.side).x, FLOOR_Y - 6, 18, "#cfe8ff");
       }
@@ -656,18 +684,48 @@
     }
   }
 
+  /* 大きな姿のうち、指定したパーツ（セル）の部分だけを描く。
+     分割中は「まだ外れていないパーツ」と「到着して再生したパーツ」
+     だけが見えるので、姿が少しずつ崩れて少しずつ形になっていく */
+  function drawBossCells(center, flip, useDest, include) {
+    var cellW = boss.w / COLS, cellH = boss.h / ROWS;
+    ctx.save();
+    ctx.beginPath();
+    var any = false;
+    pieces.forEach(function (p) {
+      if (!include(p)) return;
+      var cx = useDest ? p.ex : p.sx;
+      var cy = useDest ? p.ey : p.sy;
+      ctx.rect(cx - cellW / 2, cy - cellH / 2, cellW, cellH);
+      any = true;
+    });
+    if (any) {
+      ctx.clip();
+      drawImageFlipped(imgBoss, center.x, center.y, boss.w, boss.h, flip);
+    }
+    ctx.restore();
+  }
+
   function drawBoss(now) {
     if (!ready(imgBoss)) return;
     var bc = bossCenter(boss.side);
     if (boss.phase === "fly") {
-      /* 到着先の反転した姿をうっすら表示 */
+      /* 到着先の反転した姿をうっすら表示（再生先の目印） */
       ctx.save();
-      ctx.globalAlpha = 0.16;
+      ctx.globalAlpha = 0.08;
       drawImageFlipped(imgBoss, bc.x, bc.y, boss.w, boss.h, boss.side < 0);
       ctx.restore();
-      /* 小さなミニうつろたち */
+      /* まだ外れていないパーツ：元の大きな姿が少しずつ崩れていく */
+      drawBossCells(bossCenter(boss.fromSide), boss.fromSide < 0, false,
+                    function (p) { return !p.detached; });
+      /* 到着したパーツ：反対側の姿が少しずつ再生していく */
+      drawBossCells(bc, boss.side < 0, true,
+                    function (p) { return p.arrived; });
+      /* 移動中の小さなミニうつろたち（外れてから到着するまでだけ） */
       pieces.forEach(function (p) {
-        drawImageFlipped(imgBoss, p.x, p.y, 46, 85, p.flip);
+        if (p.detached && !p.arrived) {
+          drawImageFlipped(imgBoss, p.x, p.y, 46, 85, p.flip);
+        }
       });
       return;
     }
