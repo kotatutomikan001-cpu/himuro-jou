@@ -970,7 +970,7 @@
     }
     // 何もない時の雑談
     line = commPick("chat", [
-      ["wingman", "宇宙って広いねえ。迷子にならないでよ？"],
+      ["wingman", "夜空って広いねえ。お城を見失わないでよ？"],
       ["mechanic", "帰ったら機体の点検だよ。傷は付けないでね？"],
       ["commander", "通信は良好や！敵影に注意を続けるんやで！"],
       ["wingman", "次のリング、どっちに来るかな……ふふ。"],
@@ -1118,24 +1118,39 @@
   function fire() {
     if (state.mode !== "playing" || state.shootCd > 0) return;
     state.shootCd = 0.14;
-    // 弾は機首の向き（ピッチ・ヨー）へ飛ぶ。ワールドは奥行き(z)だけ
-    // 桁が大きい座標系なので、横・縦の速度は見た目と当たりやすさに
-    // 合わせて縮尺する（上昇中は上へ、機首を向けた側へ逸れていく）
-    var BULLET_VZ = 95;
-    var noseVx = Math.sin(state.yaw) * Math.cos(state.pitch) * 3.0;
-    var noseVy = Math.sin(state.pitch) * 3.0;
-    // 両翼の付け根からツインレーザー。発射位置はロールで回り、
-    // 弾は機首軸の先（z≈90）で交わるよう少し内側へ寄せる
-    var cr = Math.cos(state.rollAngle), sr = Math.sin(state.rollAngle);
+    // 弾は機首の向きへ飛ぶ。ワールドは奥行き(z)だけ桁が大きい座標系で、
+    // 以前の係数3.0では奥行き速度と透視投影に負けて、機首を大きく上げても
+    // 画面中央（正面）へ吸い込まれるように見えていた。姿勢の反映を
+    // 強め、バンクした側への成分も加えて、見た目の機首方向に合わせる。
+    var BULLET_VZ = 75;
+    var NOSE_SPEED = 8.4;
+    var noseVx = Math.sin(state.yaw) * Math.cos(state.pitch) * NOSE_SPEED -
+      Math.sin(state.roll) * 1.2;   // 右バンク（roll<0）では右へ
+    var noseVy = Math.sin(state.pitch) * NOSE_SPEED;
+    // step() で rollAngle が更新される前に撃っても、現在のバレルロール
+    // 角度で両翼の発射位置が回るよう、その場で姿勢を確定する。
+    var barrelAngle = state.barrelT >= 0
+      ? -state.barrelDir * Math.PI * 2 * easeInOut(Math.min(state.barrelT, 1))
+      : 0;
+    var rollAngle = state.roll + barrelAngle;
+    state.rollAngle = rollAngle;
+    var cr = Math.cos(rollAngle), sr = Math.sin(rollAngle);
+    // 翼の付け根は機首方向へ少し出ているため、ピッチ／ヨーで
+    // 発射位置も上下左右へ寄せる（機首を上げれば発射位置も上がる）。
+    var forwardX = Math.sin(state.yaw) * Math.cos(state.pitch) * 0.38;
+    var forwardY = Math.sin(state.pitch) * 0.38;
     [-0.38, 0.38].forEach(function (ox) {
       var oy = -0.04;
-      var gx = ox * cr - oy * sr;
-      var gy = ox * sr + oy * cr;
-      var converge = BULLET_VZ / 87;   // z=3 から z=90 までの時間の逆数
+      var lateralX = ox * cr - oy * sr;
+      var lateralY = ox * sr + oy * cr;
+      // 交点は遠く（z≈153）に置き、正面へ強く収束させない。
+      // 収束は機首軸からの横ずれぶんだけを打ち消す。
+      var converge = BULLET_VZ / 150;
       state.bullets.push({
-        x: state.px + gx, y: state.py + gy, z: 3,
-        vx: noseVx - gx * converge,
-        vy: noseVy - gy * converge,
+        x: state.px + lateralX + forwardX,
+        y: state.py + lateralY + forwardY, z: 3,
+        vx: noseVx - lateralX * converge,
+        vy: noseVy - lateralY * converge,
         vz: BULLET_VZ
       });
     });
@@ -1661,72 +1676,247 @@
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
   }
 
+  // ---------- 背景：お城が見える夜空 ----------
   function drawBackground() {
     var camX = state.px * 0.45, camY = state.py * 0.35;
-    // 深宇宙のグラデーション
+    // 夜空のグラデーション（地平線に近づくほど少し明るく）
     var sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, "#04061a");
-    sky.addColorStop(0.45, "#0a1440");
-    sky.addColorStop(0.75, "#12255e");
-    sky.addColorStop(1, "#0a1030");
+    sky.addColorStop(0, "#040824");
+    sky.addColorStop(0.38, "#0a1a44");
+    sky.addColorStop(0.68, "#14305f");
+    sky.addColorStop(0.86, "#1e4068");
+    sky.addColorStop(1, "#16294d");
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-    // 星雲（ぼんやりした色の雲、視差あり）
-    nebula(W * 0.22 - camX * 26, H * 0.30 + camY * 18, H * 0.42, "120,70,220");
-    nebula(W * 0.85 - camX * 18, H * 0.72 + camY * 14, H * 0.36, "30,160,200");
-    nebula(W * 0.55 - camX * 34, H * 0.12 + camY * 22, H * 0.30, "220,80,160");
-    // 遠くの惑星（輪付き）
-    drawPlanet(W * 0.79 - camX * 40, H * 0.21 + camY * 26, H * 0.145);
-    // 小さな月
-    var mx = W * 0.13 - camX * 52, my = H * 0.16 + camY * 30, mr = H * 0.035;
-    ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2);
-    ctx.fillStyle = "#d8deea"; ctx.fill();
-    ctx.beginPath(); ctx.arc(mx - mr * 0.35, my - mr * 0.2, mr * 0.22, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(150,160,185,0.7)"; ctx.fill();
-    ctx.beginPath(); ctx.arc(mx + mr * 0.3, my + mr * 0.35, mr * 0.16, 0, Math.PI * 2);
-    ctx.fill();
+    drawNightStars(camX, camY);
+    // 月はひとつだけ（土星みたいな惑星は出さない）
+    drawMoon(W * 0.80 - camX * 16, H * 0.19 + camY * 10,
+      clamp(Math.min(W, H) * 0.085, 22, 54));
+    drawNightClouds(camX, camY, false);
+    drawMountains(camX, camY);
+    drawCastleHill(camX, camY);
+    drawCastle(camX, camY);
+    // 城の足元にかかる薄い霧
+    drawNightClouds(camX, camY, true);
   }
-  function nebula(x, y, r, rgb) {
-    var g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, "rgba(" + rgb + ",0.20)");
-    g.addColorStop(0.6, "rgba(" + rgb + ",0.08)");
-    g.addColorStop(1, "rgba(" + rgb + ",0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  function bgHash(i, salt) {
+    var a = Math.sin(i * salt) * 43758.5453;
+    return a - Math.floor(a);
   }
-  function drawPlanet(x, y, r) {
-    // 輪（奥側）
-    ctx.save();
-    ctx.translate(x, y); ctx.rotate(-0.32);
-    ctx.beginPath(); ctx.ellipse(0, 0, r * 1.85, r * 0.42, 0, Math.PI, Math.PI * 2);
-    ctx.strokeStyle = "rgba(190,215,245,0.55)"; ctx.lineWidth = r * 0.16; ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(0, 0, r * 1.55, r * 0.34, 0, Math.PI, Math.PI * 2);
-    ctx.strokeStyle = "rgba(150,190,235,0.45)"; ctx.lineWidth = r * 0.10; ctx.stroke();
-    ctx.restore();
-    // 本体（縞模様＋陰影）
-    var g = ctx.createRadialGradient(x - r * 0.45, y - r * 0.45, r * 0.1, x, y, r * 1.15);
-    g.addColorStop(0, "#a8e0f0");
-    g.addColorStop(0.45, "#4a9fd8");
-    g.addColorStop(0.8, "#2563a8");
-    g.addColorStop(1, "#122f5e");
+  function drawNightStars(camX, camY) {
+    var span = W + 80;
+    var sc = clamp(H / 720, 0.7, 1.5);
+    for (var i = 0; i < 150; i++) {
+      var fx = bgHash(i + 1, 127.1), fy = bgHash(i + 1, 311.7);
+      var x = fx * span - 40 - camX * (6 + (i % 3) * 5);
+      x = ((x % span) + span) % span - 40;
+      var y = fy * H * 0.74 + camY * 6;
+      var tw = 0.55 + 0.45 * Math.sin(state.t * 1.4 + i * 1.7);
+      var a = (0.25 + 0.55 * bgHash(i + 1, 74.7)) * tw;
+      var r = (i % 9 === 0 ? 1.9 : 1.1) * sc;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = (i % 5 === 0)
+        ? "rgba(255,240,205," + a + ")"
+        : "rgba(228,240,255," + a + ")";
+      ctx.fill();
+    }
+  }
+  function drawMoon(x, y, r) {
+    // 月明かりのぼんやりした光
+    var glow = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 3.2);
+    glow.addColorStop(0, "rgba(246,238,200,0.20)");
+    glow.addColorStop(1, "rgba(246,238,200,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - r * 3.2, y - r * 3.2, r * 6.4, r * 6.4);
+    var g = ctx.createRadialGradient(x - r * 0.4, y - r * 0.4, r * 0.15, x, y, r * 1.1);
+    g.addColorStop(0, "#fdf8e2");
+    g.addColorStop(0.7, "#f2e7c4");
+    g.addColorStop(1, "#d9cba0");
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fillStyle = g; ctx.fill();
-    ctx.save();
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
-    var bands = ["rgba(255,255,255,0.20)", "rgba(20,70,140,0.25)", "rgba(255,255,255,0.14)",
-                 "rgba(20,70,140,0.20)", "rgba(255,220,180,0.16)"];
-    for (var i = 0; i < bands.length; i++) {
-      ctx.fillStyle = bands[i];
-      ctx.fillRect(x - r, y - r + (i * 2 * r / bands.length), r * 2, r * 0.20);
+    ctx.strokeStyle = "rgba(255,246,210,0.55)"; ctx.lineWidth = 1.5; ctx.stroke();
+    // 模様（クレーター）
+    ctx.fillStyle = "rgba(176,164,128,0.35)";
+    [[-0.35, -0.18, 0.20], [0.28, 0.30, 0.15], [0.05, -0.45, 0.11], [-0.12, 0.42, 0.12]]
+      .forEach(function (c) {
+        ctx.beginPath();
+        ctx.arc(x + c[0] * r, y + c[1] * r, c[2] * r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+  }
+  function drawNightClouds(camX, camY, mist) {
+    var specs = mist
+      ? [{ x: 0.30, y: 0.875, s: 1.5, sp: 7 }, { x: 0.74, y: 0.895, s: 1.8, sp: 5 }]
+      : [{ x: 0.16, y: 0.24, s: 1.0, sp: 6 }, { x: 0.56, y: 0.13, s: 0.7, sp: 4 },
+         { x: 0.90, y: 0.38, s: 1.25, sp: 8 }, { x: 0.34, y: 0.46, s: 0.55, sp: 5 },
+         { x: 0.68, y: 0.60, s: 0.8, sp: 6 }];
+    var span = W + 460;
+    specs.forEach(function (c) {
+      var cx = c.x * span + state.t * c.sp - camX * (mist ? 30 : 20);
+      cx = ((cx % span) + span) % span - 230;
+      var cy = H * c.y + camY * (mist ? 8 : 12);
+      var rx = H * 0.115 * c.s, ry = H * 0.026 * c.s;
+      ctx.fillStyle = mist ? "rgba(130,160,210,0.10)" : "rgba(34,54,98,0.52)";
+      [[0, 0, 1], [-0.62, 0.28, 0.62], [0.62, 0.24, 0.68], [-0.25, -0.42, 0.55], [0.30, -0.38, 0.5]]
+        .forEach(function (p) {
+          ctx.beginPath();
+          ctx.ellipse(cx + p[0] * rx, cy + p[1] * ry, rx * p[2], ry * (0.75 + p[2] * 0.4),
+            0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      if (!mist) {
+        // 月明かりでうっすら光る雲の上側
+        ctx.fillStyle = "rgba(170,200,240,0.10)";
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - ry * 0.55, rx * 0.82, ry * 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+  }
+  function drawMountains(camX, camY) {
+    var ridges = [
+      { base: 0.875, col: "rgba(18,38,76,0.92)", par: 8,
+        peaks: [0.80, 0.845, 0.775, 0.835, 0.795, 0.85, 0.78, 0.84, 0.805] },
+      { base: 0.925, col: "rgba(11,26,56,0.96)", par: 13,
+        peaks: [0.865, 0.895, 0.855, 0.89, 0.87, 0.90, 0.86, 0.892, 0.875] }
+    ];
+    ridges.forEach(function (r) {
+      var off = -camX * r.par, oy = camY * 5;
+      ctx.beginPath();
+      ctx.moveTo(-80 + off, H);
+      for (var i = 0; i < r.peaks.length; i++) {
+        ctx.lineTo(-80 + off + (W + 160) * i / (r.peaks.length - 1), H * r.peaks[i] + oy);
+      }
+      ctx.lineTo(W + 80 + off, H);
+      ctx.closePath();
+      ctx.fillStyle = r.col; ctx.fill();
+      // 雪をかぶった山頂のうっすらした明かり
+      ctx.strokeStyle = "rgba(190,215,250,0.16)"; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (var j = 0; j < r.peaks.length; j++) {
+        var px = -80 + off + (W + 160) * j / (r.peaks.length - 1);
+        if (j === 0) ctx.moveTo(px, H * r.peaks[j] + oy);
+        else ctx.lineTo(px, H * r.peaks[j] + oy);
+      }
+      ctx.stroke();
+    });
+  }
+  function drawCastleHill(camX, camY) {
+    var oy = camY * 7;
+    ctx.beginPath();
+    ctx.moveTo(-40, H);
+    ctx.lineTo(-40, H * 0.915 + oy);
+    ctx.quadraticCurveTo(W * 0.30 - camX * 14, H * 0.885 + oy, W * 0.5 - camX * 16, H * 0.888 + oy);
+    ctx.quadraticCurveTo(W * 0.72 - camX * 14, H * 0.888 + oy, W + 40, H * 0.918 + oy);
+    ctx.lineTo(W + 40, H);
+    ctx.closePath();
+    ctx.fillStyle = "#08142c"; ctx.fill();
+    // 麓の家々の明かり
+    for (var i = 0; i < 26; i++) {
+      var fx = bgHash(i + 40, 91.3), fy = bgHash(i + 40, 47.9);
+      if (fx > 0.36 && fx < 0.64) continue;   // 城の真下は空ける
+      var x = fx * W - camX * 16, y = H * (0.918 + fy * 0.055) + oy;
+      var a = 0.30 + 0.35 * Math.abs(Math.sin(state.t * 0.9 + i * 2.3));
+      ctx.fillStyle = "rgba(255,205,120," + a + ")";
+      ctx.fillRect(x, y, 2.4, 1.8);
     }
-    ctx.restore();
-    // 輪（手前側）
-    ctx.save();
-    ctx.translate(x, y); ctx.rotate(-0.32);
-    ctx.beginPath(); ctx.ellipse(0, 0, r * 1.85, r * 0.42, 0, 0, Math.PI);
-    ctx.strokeStyle = "rgba(210,232,252,0.75)"; ctx.lineWidth = r * 0.16; ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(0, 0, r * 1.55, r * 0.34, 0, 0, Math.PI);
-    ctx.strokeStyle = "rgba(170,205,245,0.6)"; ctx.lineWidth = r * 0.10; ctx.stroke();
-    ctx.restore();
+  }
+  // 遠くの氷室城（和風の天守＋両脇の櫓、月明かりのシルエット）
+  function drawCastle(camX, camY) {
+    var cx = W * 0.5 - camX * 18;
+    var baseY = H * 0.902 + camY * 8;
+    var u = Math.min(H / 255, W / 195);   // 城の高さは約94u
+    function X(v) { return cx + v * u; }
+    function Y(v) { return baseY - v * u; }
+    function polyU(pts, fill, stroke) {
+      ctx.beginPath();
+      ctx.moveTo(X(pts[0][0]), Y(pts[0][1]));
+      for (var i = 1; i < pts.length; i++) ctx.lineTo(X(pts[i][0]), Y(pts[i][1]));
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.2; ctx.stroke(); }
+    }
+    function rectU(x0, y0, x1, y1, fill) {
+      ctx.fillStyle = fill;
+      ctx.fillRect(X(x0), Y(y1), (x1 - x0) * u, (y1 - y0) * u);
+    }
+    function roofU(w, eaveY, topW, topY, ox) {
+      ox = ox || 0;
+      // 両端が少し反り上がる和風の屋根
+      polyU([[ox - w, eaveY + 3.2], [ox - w + 5, eaveY], [ox - topW, topY], [ox + topW, topY],
+             [ox + w - 5, eaveY], [ox + w, eaveY + 3.2], [ox + w - 7, eaveY + 3.4],
+             [ox - w + 7, eaveY + 3.4]],
+        "#0d1730", "rgba(150,185,240,0.40)");
+      ctx.beginPath();
+      ctx.moveTo(X(ox - topW), Y(topY)); ctx.lineTo(X(ox + topW), Y(topY));
+      ctx.strokeStyle = "rgba(190,215,255,0.55)"; ctx.lineWidth = 1.4; ctx.stroke();
+    }
+    function windowsU(list) {
+      list.forEach(function (wpos, i) {
+        ctx.fillStyle = (i % 3 === 2) ? "rgba(255,205,120,0.45)" : "rgba(255,214,130,0.92)";
+        ctx.fillRect(X(wpos[0]) - 1.1 * u, Y(wpos[1]) - 1.5 * u, 2.2 * u, 3 * u);
+      });
+    }
+    // 城の後ろのぼんやりした明かり（空から浮かせる）
+    var halo = ctx.createRadialGradient(cx, Y(46), 4, cx, Y(46), 78 * u);
+    halo.addColorStop(0, "rgba(140,180,240,0.13)");
+    halo.addColorStop(1, "rgba(140,180,240,0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(cx - 78 * u, Y(46) - 78 * u, 156 * u, 156 * u);
+    // 松の木（両脇）
+    [-54, 54].forEach(function (tx) {
+      ctx.strokeStyle = "#0a1f24"; ctx.lineWidth = Math.max(2, 1.6 * u);
+      ctx.beginPath(); ctx.moveTo(X(tx), Y(0));
+      ctx.quadraticCurveTo(X(tx + (tx < 0 ? 2 : -2)), Y(9), X(tx), Y(16)); ctx.stroke();
+      ctx.fillStyle = "#0e2e33";
+      [[0, 19, 11], [-6, 15, 8], [6, 15, 8], [0, 24, 7]].forEach(function (p) {
+        ctx.beginPath();
+        ctx.ellipse(X(tx + p[0]), Y(p[1]), p[2] * u, p[2] * 0.42 * u, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    });
+    // 石垣
+    polyU([[-47, 0], [47, 0], [37, 14], [-37, 14]], "#22355c", "rgba(140,175,230,0.25)");
+    ctx.strokeStyle = "rgba(10,18,40,0.55)"; ctx.lineWidth = 1;
+    [4.5, 9].forEach(function (sy) {
+      ctx.beginPath();
+      ctx.moveTo(X(-47 + sy * 0.72), Y(sy)); ctx.lineTo(X(47 - sy * 0.72), Y(sy));
+      ctx.stroke();
+    });
+    // 両脇の櫓
+    [-1, 1].forEach(function (side) {
+      var tx = side * 34;
+      rectU(tx - 10, 13, tx + 10, 29, "#2b4170");
+      roofU(15, 29, 9, 37, tx);
+      windowsU([[tx, 23], [tx - side * 5, 18]]);
+    });
+    // 天守：一層目
+    rectU(-26, 13, 26, 34, "#334b7d");
+    rectU(-26, 30.5, 26, 32, "rgba(220,235,255,0.20)");
+    roofU(37, 34, 25, 43);
+    // 天守：二層目
+    rectU(-20, 42, 20, 58, "#38538a");
+    rectU(-20, 54.5, 20, 56, "rgba(220,235,255,0.20)");
+    roofU(30, 58, 19, 67);
+    // 天守：三層目
+    rectU(-14, 66, 14, 79, "#3d5a94");
+    roofU(23, 79, 13, 89);
+    // 鯱（しゃちほこ）と棟飾り
+    ctx.fillStyle = "rgba(255,205,90,0.9)";
+    [[-13, 1], [13, -1]].forEach(function (s) {
+      polyU([[s[0], 88.6], [s[0] + s[1] * 3.4, 88.6], [s[0] + s[1] * 1.2, 93.4]],
+        "rgba(255,205,90,0.9)");
+    });
+    rectU(-1.2, 88.6, 1.2, 92.4, "rgba(255,205,90,0.85)");
+    // 大門と窓の明かり
+    rectU(-3.4, 13, 3.4, 23, "#0a1428");
+    windowsU([[-19, 27], [-10, 27], [10, 27], [19, 27], [-15, 19], [15, 19],
+              [-13, 51], [0, 51], [13, 51], [-7, 46], [7, 46],
+              [-7, 73], [7, 73], [0, 76]]);
+    // 壁の輪郭を月明かりでうっすら縁取る
+    ctx.strokeStyle = "rgba(165,200,255,0.28)"; ctx.lineWidth = 1.2;
+    [[-26, 13, 26, 34], [-20, 42, 20, 58], [-14, 66, 14, 79]].forEach(function (r) {
+      ctx.strokeRect(X(r[0]), Y(r[3]), (r[2] - r[0]) * u, (r[3] - r[1]) * u);
+    });
   }
 
   function drawStars() {
@@ -1737,13 +1927,13 @@
       var p = project(s.x, s.y, s.z);
       if (p.x < -60 || p.x > W + 60 || p.y < -60 || p.y > H + 60) continue;
       var tw = 0.75 + Math.sin(state.t * 3 + s.tw) * 0.25;
-      var a = clamp(1.15 - s.z / 300, 0.15, 1) * tw;
+      var a = clamp(1.15 - s.z / 300, 0.15, 1) * tw * 0.5;
       var r = Math.max(0.6, s.s * p.s * 0.012);
-      // 流れる星の尾（速度感）
-      var q = project(s.x, s.y, s.z + speed * 0.14);
+      // 夜空を流れる星屑の尾（速度感、控えめに）
+      var q = project(s.x, s.y, s.z + speed * 0.07);
       ctx.beginPath();
       ctx.moveTo(q.x, q.y); ctx.lineTo(p.x, p.y);
-      ctx.strokeStyle = "rgba(" + s.c + "," + (a * 0.75) + ")";
+      ctx.strokeStyle = "rgba(" + s.c + "," + (a * 0.55) + ")";
       ctx.lineWidth = r;
       ctx.stroke();
       ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.8, 0, Math.PI * 2);

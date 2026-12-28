@@ -812,18 +812,60 @@
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 44); ctx.stroke();
       }
     }
-    /* 窓（月明かり） */
-    [300, 480, 660].forEach(function (wx) {
-      ctx.fillStyle = "#0d2a5e";
+    /* 窓（外は夜空。月は真ん中の窓にひとつだけ） */
+    [300, 480, 660].forEach(function (wx, wi) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(wx - 34, 56, 68, 104); ctx.clip();
+      var night = ctx.createLinearGradient(0, 56, 0, 160);
+      night.addColorStop(0, "#081a44");
+      night.addColorStop(1, "#1d3f73");
+      ctx.fillStyle = night;
       ctx.fillRect(wx - 34, 56, 68, 104);
+      /* 星（窓ごとに位置をずらす） */
+      for (var si = 0; si < 14; si++) {
+        var hx = Math.sin((wi * 14 + si + 1) * 127.1) * 43758.5453;
+        var hy = Math.sin((wi * 14 + si + 1) * 311.7) * 12543.1234;
+        var sx = wx - 30 + (hx - Math.floor(hx)) * 60;
+        var sy = 62 + (hy - Math.floor(hy)) * 78;
+        ctx.fillStyle = "rgba(230,240,255," + (0.35 + (si % 4) * 0.16) + ")";
+        ctx.fillRect(sx, sy, si % 5 === 0 ? 2.4 : 1.6, si % 5 === 0 ? 2.4 : 1.6);
+      }
+      /* 月は真ん中の窓だけ */
+      if (wi === 1) {
+        var glow = ctx.createRadialGradient(wx + 14, 82, 4, wx + 14, 82, 34);
+        glow.addColorStop(0, "rgba(255,238,176,0.35)");
+        glow.addColorStop(1, "rgba(255,238,176,0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(wx - 20, 48, 68, 68);
+        ctx.fillStyle = "#ffeeb0";
+        ctx.beginPath(); ctx.arc(wx + 14, 82, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(196,178,132,0.45)";
+        ctx.beginPath(); ctx.arc(wx + 10, 79, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(wx + 18, 86, 1.9, 0, Math.PI * 2); ctx.fill();
+      }
+      /* 雲と遠くの山並み（3つの窓でつながる外の景色） */
+      ctx.fillStyle = "rgba(40,62,110,0.75)";
+      ctx.beginPath();
+      ctx.ellipse(wx - 8 + wi * 10, 126, 34, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(wx + 16 - wi * 6, 132, 26, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#0a1c3d";
+      ctx.beginPath();
+      ctx.moveTo(wx - 34, 160);
+      ctx.lineTo(wx - 34, 148 - wi * 3);
+      ctx.lineTo(wx - 10, 140 + wi * 2);
+      ctx.lineTo(wx + 14, 149 - wi * 2);
+      ctx.lineTo(wx + 34, 143 + wi * 3);
+      ctx.lineTo(wx + 34, 160);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+      /* 窓枠と桟は景色の上から */
       ctx.strokeStyle = "#8fa3c8"; ctx.lineWidth = 4;
       ctx.strokeRect(wx - 34, 56, 68, 104);
       ctx.beginPath();
       ctx.moveTo(wx, 56); ctx.lineTo(wx, 160);
       ctx.moveTo(wx - 34, 108); ctx.lineTo(wx + 34, 108);
       ctx.stroke();
-      ctx.fillStyle = "#ffeeb0";
-      ctx.beginPath(); ctx.arc(wx + 14, 82, 11, 0, Math.PI * 2); ctx.fill();
     });
     /* 床 */
     ctx.fillStyle = "#4c3420";
