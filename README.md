@@ -11,8 +11,14 @@ himuro-jou/
 ├── title.jpg                   … 大元タイトル画像（index.htmlが表示）
 ├── ogp.jpg                     … X共有用OGP画像（1200×630）
 └── games/
-    └── hoshi-no-kitsune/
-        └── index.html          … 1作目『星のきつね（仮）』
+    ├── hoshi-no-kitsune/
+    │   └── index.html          … 1作目『星のきつね（仮）』
+    └── taiseng-mini-utsuro/
+        ├── index.html          … 2作目『対戦！ミニうつろ』
+        ├── boss.png            … ボス（ミニうつろ）
+        ├── player.png          … 自キャラ（ごしゅ）
+        ├── player_shoot.png    … ごしゅの撃つ差分（右手を前に出す）
+        └── ball.png            … 球（ゲーム内で縮小して使う）
 ```
 
 - 直下の `index.html` がタイトル画面（`title.jpg`）を表示し、
