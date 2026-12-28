@@ -338,8 +338,12 @@
   var sparks = [];
 
   /* 体力は五分五分：ごしゅもミニうつろも30目盛り。
-     ダメージもどちらも1回3目盛りなので、どちらも10回で決着する */
+     接触ダメージは1回3目盛り（ごしゅは10回で決着）だが、
+     一体化して動かない間に球を何発も当てられるため、球の威力は
+     1発2目盛りに落とす（ミニうつろは15発で決着）。
+     これで2回分裂したくらいで終わらず、戦いが長く続く。 */
   var PLAYER_MAX = 30, BOSS_MAX = 30;
+  var CONTACT_DAMAGE = 3, SHOT_DAMAGE = 2;
   var player = null, boss = null;
 
   function resetGame() {
@@ -654,7 +658,7 @@
   /* ===== 更新 ===== */
   function hurtPlayer(now, fromX) {
     if (now < player.invulnUntil || state !== "playing") return;
-    player.hp = Math.max(0, player.hp - 3);
+    player.hp = Math.max(0, player.hp - CONTACT_DAMAGE);
     player.invulnUntil = now + 1.1;
     player.hurtAt = now;
     player.vx = (player.x < fromX ? -1 : 1) * 240;
@@ -739,7 +743,7 @@
         var dy = (s.y - wp.y) / (WAPPEN_RY + s.r);
         if (dx * dx + dy * dy <= 1) {
           if (now >= boss.hitUntil) {
-            boss.hp = Math.max(0, boss.hp - 3);
+            boss.hp = Math.max(0, boss.hp - SHOT_DAMAGE);
             boss.hitUntil = now + 0.35;
             boss.flashUntil = now + 0.16;
             if (boss.hp <= 0) {
