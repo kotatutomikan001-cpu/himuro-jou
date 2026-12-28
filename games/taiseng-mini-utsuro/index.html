@@ -111,8 +111,7 @@
         <h1><span class="vs">決戦！</span>ミニうつろ</h1>
         <div class="desc">
           ミニうつろは 分割して 反対側へ飛んでくる！<br>
-          全部くっついた後は しばらく動かない！<br>
-          胸の<span class="weak">ごしゅワッペン（🐸マーク）</span>だけに 球が効くぞ！
+          全部くっついた後は しばらく動かない！
         </div>
         <div class="controls pcOnly">
           移動：←→キー／A・Dキー（左スティック）<br>
@@ -128,7 +127,6 @@
         <br>
         <button class="btn" id="startBtn" type="button">たたかう！</button>
         <div class="blink">PRESS START BUTTON</div>
-        <div class="copyright">(C) 2027 HIROPON-SOFT / SHACHI</div>
       </div>
     </div>
 
@@ -218,9 +216,15 @@
     for (var i = 0; i < 7; i++) beep(140 + Math.random() * 260, .3, i * .11, .06, "sawtooth", 55);
   }
   function sndClear() { [523,659,784,1047,1319].forEach(function (f, i) { beep(f,.22,i*.13); }); }
+  /* 倒した時は爆発させず、謝りながらスーッと消えるので、音もやさしく下げる */
+  function sndApology() {
+    beep(880,.18,0,.035,"sine",660);
+    beep(660,.22,.18,.03,"sine",520);
+    beep(520,.5,.4,.028,"sine",330);
+  }
 
   /* ===== 状態 ===== */
-  var state = "title";       // "title" | "playing" | "clear" | "over"
+  var state = "title";       // "title" | "playing" | "dying" | "clear" | "over"
   var stateAt = 0;
   var shake = 0;
   var particles = [];
@@ -250,8 +254,8 @@
   }
   /* 分割パーツはさらにゆっくり：外れる間隔と飛行時間を延ばし、
      1人ずつ順番に来るのがはっきり分かる・避けられる速さにする */
-  var SPLIT_INTERVAL = 0.36;        // 1パーツ外れるごとの間隔（秒）
-  var PIECE_FLIGHT = 3.05;          // 小さなミニうつろの飛行時間（秒・+0.3まで）
+  var SPLIT_INTERVAL = 0.5;        // 1パーツ外れるごとの間隔（秒）
+  var PIECE_FLIGHT = 4.0;          // 小さなミニうつろの飛行時間（秒・+0.3まで）
   /* 一度一体化（全部くっつく）したら、しばらく動かない。
      その間だけ胸のごしゅワッペンを狙える */
   var BOSS_IDLE_TIME = 4.6;         // 一体化後に動かない時間（秒）
@@ -484,7 +488,7 @@
     touchUI.classList.toggle("hidden", state !== "playing");
   }
   function startGame() {
-    if (state === "playing" || state === "clear") return;
+    if (state === "playing" || state === "dying" || state === "clear") return;
     jumpQueued = false;
     shootQueued = false;
     resetGame();
@@ -499,27 +503,27 @@
   showScreen();
 
   function gameClear(now) {
-    state = "clear";
+    if (state !== "playing") return;
+    /* 爆発はかわいそうなので、「ｺﾞﾒﾝﾅｻｰｲ!」と言いながら
+       スーッと消える演出にする。消え終わってからクリア表示。 */
+    state = "dying";
     stateAt = now;
+    boss.phase = "dying";
+    boss.phaseAt = now;
+    shots = [];
     showScreen();
-    sndExplode();
-    setTimeout(sndClear, 500);
-    var c = bossCenter(boss.side);
-    for (var i = 0; i < 5; i++) {
-      (function (i) {
-        setTimeout(function () {
-          burst(c.x + (Math.random() - 0.5) * 150,
-                c.y + (Math.random() - 0.5) * 260, 26,
-                ["#ffe066", "#ff9a1f", "#8ef0ff", "#ffffff"][i % 4]);
-          shake = Math.max(shake, 7);
-        }, i * 180);
-      })(i);
-    }
+    sndApology();
+    setTimeout(function () {
+      state = "clear";
+      stateAt = performance.now() / 1000;
+      showScreen();
+      sndClear();
+    }, 2600);
     /* 「もう一度」などの選択は出さず、結果を短く見せて自動で次へ進む */
     setTimeout(function () {
       window.location.href = "../../?map&from=1&cleared=" +
         Math.max(clearedBefore, 2);
-    }, 3200);
+    }, 2600 + 2400);
   }
   function gameOver(now) {
     state = "over";
@@ -619,10 +623,14 @@
             boss.hp = Math.max(0, boss.hp - 2);
             boss.hitUntil = now + 0.35;
             boss.flashUntil = now + 0.16;
-            shake = Math.max(shake, 4);
-            sndBossHit();
-            burst(s.x, s.y, 14, "#ffe066");
-            if (boss.hp <= 0) gameClear(now);
+            if (boss.hp <= 0) {
+              /* 最後の一撃でも爆発させない。謝って消える演出へ */
+              gameClear(now);
+            } else {
+              shake = Math.max(shake, 4);
+              sndBossHit();
+              burst(s.x, s.y, 14, "#ffe066");
+            }
           } else {
             sndClank();
             sparks.push({ x: s.x, y: s.y, at: now });
@@ -767,6 +775,41 @@
     ctx.restore();
   }
 
+  /* ミニうつろの謝罪の吹き出し（半角カタカナ） */
+  function drawApologyBubble(cx, cy, alpha) {
+    var text = "ｺﾞﾒﾝﾅｻｰｲ!";
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.font = "30px DotGothic16, sans-serif";
+    var tw = ctx.measureText(text).width;
+    var bw = tw + 36, bh = 52;
+    var bx = Math.max(8, Math.min(W - bw - 8, cx - bw / 2));
+    var by = Math.max(8, cy - bh / 2);
+    /* 吹き出し本体（階段状の太枠） */
+    ctx.fillStyle = "#fffdf4";
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = "#22304a";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(bx + 2, by + 2, bw - 4, bh - 4);
+    /* しっぽ（ミニうつろの方を向く） */
+    var tailX = Math.max(bx + 18, Math.min(bx + bw - 18, cx));
+    ctx.beginPath();
+    ctx.moveTo(tailX - 10, by + bh - 2);
+    ctx.lineTo(tailX + 10, by + bh - 2);
+    ctx.lineTo(tailX, by + bh + 16);
+    ctx.closePath();
+    ctx.fillStyle = "#fffdf4";
+    ctx.fill();
+    ctx.strokeStyle = "#22304a";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = "#22304a";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, bx + bw / 2, by + bh / 2 + 1);
+    ctx.restore();
+  }
+
   function drawBoss(now) {
     if (!ready(imgBoss)) return;
     var bc = bossCenter(boss.side);
@@ -791,6 +834,20 @@
       return;
     }
     if (state === "clear") return;
+    /* 倒した後：「ｺﾞﾒﾝﾅｻｰｲ!」と言いながらスーッと消える */
+    if (boss.phase === "dying") {
+      var dt2 = now - boss.phaseAt;
+      var fade = Math.max(0, 1 - dt2 / 2.4);
+      /* 少し浮き上がりながら薄くなっていく */
+      var rise = Math.min(1, dt2 / 2.4) * 26;
+      ctx.save();
+      ctx.globalAlpha = fade;
+      drawImageFlipped(imgBoss, bc.x, bc.y - rise, boss.w, boss.h,
+                       boss.side < 0);
+      ctx.restore();
+      drawApologyBubble(bc.x, bc.y - boss.h / 2 - 34 - rise, fade);
+      return;
+    }
     /* 再構成中は下から組み上がる */
     var t = now - boss.phaseAt;
     ctx.save();

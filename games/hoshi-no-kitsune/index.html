@@ -361,7 +361,6 @@
     ゲームパッド：左スティック移動（上下は飛行機式に逆）／A・B射撃／LB・RBでバレルロール<br>
     リング通過でシールド少し回復！
   </div>
-  <div class="copyright">(C) 2027 HIROPON-SOFT / SHACHI</div>
 </div>
 
 <div class="overlay hidden" id="clearScreen">
@@ -701,15 +700,24 @@
   }
   function commSay(memberId, text, priority) {
     priority = priority || 1;
-    // 重要な通信の表示中は、雑談や射撃反応で上書きしない
-    if (comm.active && priority < comm.priority && comm.elapsed < comm.duration - 0.7) return false;
+    // 表示直後の通信は上書きしない（早すぎて読めないため）。
+    // 同じ優先度以下は3.4秒、より重要な通信でも1.8秒、
+    // 最優先（クリア・撃墜・シールド危険）でも1.2秒は表示する。
+    if (comm.active) {
+      var minShow = priority >= 5 ? 1.2 :
+        (priority > comm.priority ? 1.8 : 3.4);
+      if (comm.elapsed < Math.min(minShow, comm.duration - 0.7)) return false;
+      // 重要な通信の表示中は、雑談や射撃反応で上書きしない
+      if (priority < comm.priority && comm.elapsed < comm.duration - 0.7) return false;
+    }
     comm.active = true;
     comm.member = COMM_MEMBERS[memberId] || COMM_MEMBERS.wingman;
     comm.text = text;
     comm.elapsed = 0;
     comm.priority = priority;
-    comm.duration = clamp(text.length / 30 + 3.2, 3.8, 6.5);
-    comm.nextChatAt = state.time + comm.duration + rand(7, 13);
+    // プレイ中でも読み切れるよう、全文表示後もしばらく残す
+    comm.duration = clamp(text.length / 9 + 3.5, 6.0, 10.0);
+    comm.nextChatAt = state.time + comm.duration + rand(10, 16);
     commNameEl.textContent = comm.member.name + "（" + comm.member.role + "）";
     commNameEl.style.color = comm.member.color;
     commTextEl.textContent = "";
@@ -840,7 +848,7 @@
     }
     if (kind === "clear") {
       return commSay("commander",
-        "リングも撃墜も両方確認や！ようやった、帰還してええで！（" + state.time.toFixed(2) + "秒）", 5);
+        "リングも撃墜も両方確認や！ようやった！さっさと姫さん助けてこい！（" + state.time.toFixed(2) + "秒）", 5);
     }
     // 何もない時の雑談
     line = commPick("chat", [
@@ -1075,10 +1083,11 @@
     /* 「もう一度」などの選択は出さず、結果を短く見せて自動で次へ進む。
        マップ側でカエルが次の地点まで進む演出になる。 */
     if (clearAdvanceTimer) clearTimeout(clearAdvanceTimer);
+    /* ワビスケの通信を読み切れるよう、少し長めに見せてから進む */
     clearAdvanceTimer = setTimeout(function () {
       window.location.href = "../../?map&from=0&cleared=" +
         Math.max(clearedBefore, 1);
-    }, 3200);
+    }, 5600);
   }
   function gameOver() {
     if (state.mode !== "playing") return;
