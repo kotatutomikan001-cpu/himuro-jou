@@ -466,6 +466,7 @@
     barrelT: -1, barrelDir: 1,                 // バレルロール進行度（-1=なし）
     rings: [], stars: [], bullets: [], shootCd: 0, dragPitch: 0,
     enemies: [], enemyBullets: [], particles: [], enemySpawnT: 2,
+    allies: [], sideEnemies: [], allyTracers: [],   // 画面端の味方機と味方用の敵（撃墜数には入らない）
     hp: 100, maxHp: 100, kills: 0, invuln: 0, hurt: 0,
     dragTX: 0, dragTY: 0.1,   // ドラッグの目標位置（機体は傾いて追いかける）
     count: 0, time: 0, dist: 0,
@@ -709,15 +710,16 @@
   // ---------- 通信画面 ----------
   // 通信相手はここで設定する（トモコは茶髪、カタルは金髪の女の子。
   // ワビスケは糸目の男の子。顔は仮）。
-  // name（名前）と role（役職）を書き換えれば表示が変わる。
+  // みんな戦闘機に乗って一緒に戦う味方なので、肩書は付けない。
+  // name（名前）を書き換えれば表示が変わる。
   // img に顔画像のファイル名（例 "comm-wingman.png"）を入れ、同フォルダに
   // その画像を置くと、仮のポリゴン顔の代わりにその画像が表示される。
   // img が空の間は color / dark / accent の色で仮の顔を描く。
   // セリフは下の commLine() の中にある。
   var COMM_MEMBERS = {
-    wingman:  { name: "トモコ", role: "相棒",   girl: true,  img: "", color: "#37c8ff", dark: "#145da8", accent: "#ffe066", hair: "#96613a", hairDark: "#6b4226" },
-    mechanic: { name: "カタル", role: "整備士", girl: true,  img: "", color: "#ffb84d", dark: "#9a5a16", accent: "#7dff9a", hair: "#f2cf5f", hairDark: "#c9972f" },
-    commander:{ name: "ワビスケ", role: "司令官", girl: false, img: "", color: "#2fbf71", dark: "#14532d", accent: "#ffe066" }
+    wingman:  { name: "トモコ", girl: true,  img: "", color: "#37c8ff", dark: "#145da8", accent: "#ffe066", hair: "#96613a", hairDark: "#6b4226" },
+    mechanic: { name: "カタル", girl: true,  img: "", color: "#ffb84d", dark: "#9a5a16", accent: "#7dff9a", hair: "#f2cf5f", hairDark: "#c9972f" },
+    commander:{ name: "ワビスケ", girl: false, img: "", color: "#2fbf71", dark: "#14532d", accent: "#ffe066" }
   };
   Object.keys(COMM_MEMBERS).forEach(function (id) {
     var m = COMM_MEMBERS[id];
@@ -840,7 +842,7 @@
     // プレイ中でも読み切れるよう、全文表示後もしばらく残す
     comm.duration = clamp(text.length / 9 + 3.5, 6.0, 10.0);
     comm.nextChatAt = state.time + comm.duration + rand(10, 16);
-    commNameEl.textContent = comm.member.name + "（" + comm.member.role + "）";
+    commNameEl.textContent = comm.member.name;
     commNameEl.style.color = comm.member.color;
     commTextEl.textContent = "";
     commEl.classList.add("show");
@@ -877,7 +879,7 @@
       }
       line = commPick(kind, [
         ["wingman", "ナイス！きれいにくぐれたね！"],
-        ["mechanic", "機体の反応、とっても良好だよ！"],
+        ["mechanic", "こっちの敵は任せて！そのまま進んで！"],
         ["wingman", "いい感じ！次のリングが見えてるよ！"],
         ["commander", "よっしゃ、そのまま進むんや！"]
       ]);
@@ -889,7 +891,7 @@
       }
       line = commPick(kind, [
         ["wingman", "惜しい〜！次で取り返そうね！"],
-        ["mechanic", "大丈夫、機体はまだまだ元気だよ！"],
+        ["mechanic", "大丈夫！まだまだ行けるよ！"],
         ["commander", "慌てたらあかん！次のリングに集中や！"],
         ["wingman", "今のは風のせいってことにしとこっか、ふふ。"]
       ]);
@@ -945,17 +947,17 @@
       line = commPick(kind, [
         ["wingman", "ローリングで弾いた！かっこよかったよ！"],
         ["commander", "見事や！その回転、防御にも使えるんやな！"],
-        ["mechanic", "今の弾き方、機体も喜んでるみたい！"]
+        ["mechanic", "今の弾き方、すっごくきれいだったよ！"]
       ]);
       return commSay(line[0], line[1], 3);
     }
     if (kind === "gameover") {
-      return commSay("commander", "応答せえ！……回収班を向かわせるで。よう戦ったな。", 5);
+      return commSay("commander", "応答せえ！……すぐ助けに行くで。よう戦ったな。", 5);
     }
     if (kind === "barrel") {
       line = commPick(kind, [
         ["wingman", "出た出た、バレルロール！"],
-        ["mechanic", "わわ、機体が悲鳴を上げてるよ〜！"],
+        ["mechanic", "わわ、目が回っちゃうよ〜！"],
         ["commander", "見事な回転や！けど前も見るんやで！"]
       ]);
       return commSay(line[0], line[1], 3);
@@ -970,15 +972,15 @@
     }
     if (kind === "clear") {
       return commSay("commander",
-        "リングも撃墜も両方確認や！ようやった！さっさと姫さん助けてこい！（" + state.time.toFixed(2) + "秒）", 5, true);
+        "リングも撃墜も両方確認や！ようやった！あとは自分たちが何とかするから、姫さんのところへ急ぐんや！（" + state.time.toFixed(2) + "秒）", 5, true);
     }
     // 何もない時の雑談
     line = commPick("chat", [
       ["wingman", "夜空って広いねえ。お城を見失わないでよ？"],
-      ["mechanic", "帰ったら機体の点検だよ。傷は付けないでね？"],
+      ["mechanic", "周りの敵はあたしが引き受けるね！"],
       ["commander", "通信は良好や！敵影に注意を続けるんやで！"],
       ["wingman", "次のリング、どっちに来るかな……ふふ。"],
-      ["mechanic", "エンジン音、今日は特にいい感じだね。"]
+      ["mechanic", "夜風が気持ちいいね。敵影に気をつけて！"]
     ]);
     return commSay(line[0], line[1], 1);
   }
@@ -1108,6 +1110,136 @@
     }
   }
 
+  // ---------- 味方機（画面端の複数対複数） ----------
+  // トモコ／カタル／ワビスケの3機が画面端で味方用の敵と戦う演出。
+  // 味方が倒した敵は自機の撃墜数には入らず、自機との当たり判定もない。
+  // 位置は fx（画面の左右位置。-1=左端、1=右端）で持ち、奥行き z と
+  // 合わせてワールド座標へ直すので、画面サイズが変わっても端に寄る。
+  var ALLY_IDS = ["wingman", "mechanic", "commander"];
+  function visibleHalfX(z) {
+    var s = H * 0.42 * 18 / (z + 18);
+    return (W / 2) / Math.max(s, 1);
+  }
+  function sideWorldX(fx, z) {
+    return state.px * 0.45 + fx * visibleHalfX(z);
+  }
+  function sidePos(u) {
+    return project(sideWorldX(u.fx, u.z), u.y, Math.max(u.z, 0));
+  }
+  function spawnSidePair(memberId, delay) {
+    // 味方が片側に固まらないよう、空いている側を優先する
+    var left = 0, right = 0;
+    state.allies.forEach(function (a) { if (a.side < 0) left++; else right++; });
+    var side = left === right ? (Math.random() < 0.5 ? -1 : 1)
+      : (left < right ? -1 : 1);
+    var laneY = rand(-0.5, 0.95);
+    var types = ["straight", "weaver", "charger"];
+    var target = {
+      side: side, fx: side * rand(0.92, 1.04), y: laneY, z: rand(105, 130),
+      hp: 3, flash: 0, phase: rand(0, Math.PI * 2), bank: 0,
+      type: types[Math.floor(Math.random() * types.length)],
+      t: -delay, dead: false, escort: false, flee: false
+    };
+    // 味方用の敵は僚機も連れてくる（見た目を複数対複数にする）
+    var escort = {
+      side: side, fx: side * rand(1.02, 1.12), y: laneY + rand(0.22, 0.4),
+      z: target.z + rand(14, 26), hp: 99, flash: 0,
+      phase: rand(0, Math.PI * 2), bank: 0,
+      type: types[Math.floor(Math.random() * types.length)],
+      t: -delay, dead: false, escort: true, flee: false, leader: target
+    };
+    var ally = {
+      memberId: memberId, side: side, fx: side * 1.2, y: laneY - 0.22,
+      z: rand(10, 17), bank: 0, phase: rand(0, Math.PI * 2),
+      t: -delay, mode: "chase", fireCd: rand(0.5, 0.9), target: target
+    };
+    state.sideEnemies.push(target, escort);
+    state.allies.push(ally);
+    return ally;
+  }
+  function destroySideEnemy(e) {
+    e.dead = true;
+    // 味方の撃墜なので state.kills は増やさない。音も遠くの爆発らしく小さく
+    spawnParticles(sideWorldX(e.fx, e.z), e.y, e.z, 26,
+      ["#fff3b0", "#ffb84d", "#ff5a4d", "#9aa5b1"], 1.0);
+    beep(150, 0.18, "triangle", 0.03);
+  }
+  function updateSideBattle(dt) {
+    var i, a, e;
+    // プレイ中とクリア後の余韻では、3機そろうよう補充し続ける
+    if (state.mode === "playing" || state.mode === "clear") {
+      ALLY_IDS.forEach(function (id) {
+        var present = state.allies.some(function (al) { return al.memberId === id; });
+        if (!present) spawnSidePair(id, rand(0.8, 2.0));
+      });
+    }
+    for (i = 0; i < state.sideEnemies.length; i++) {
+      e = state.sideEnemies[i];
+      if (e.t < 0) { e.t += dt; continue; }
+      if (e.flash > 0) e.flash -= dt;
+      if (e.escort && e.leader && e.leader.dead) e.flee = true;
+      if (e.flee) {
+        // 僚機を失った敵は画面端へ逃げていく
+        e.fx += e.side * dt * 0.5;
+        e.z -= dt * 26;
+        e.bank += ((-e.side * 0.7) - e.bank) * Math.min(1, 4 * dt);
+      } else if (e.escort && e.leader) {
+        e.fx += ((e.leader.fx + e.side * 0.15) - e.fx) * Math.min(1, 1.6 * dt);
+        e.y += ((e.leader.y + 0.3) - e.y) * Math.min(1, 1.6 * dt);
+        e.z += ((e.leader.z + 18) - e.z) * Math.min(1, 1.6 * dt);
+        e.bank = Math.sin(state.t * 2.2 + e.phase) * 0.3;
+      } else {
+        // 奥から画面端寄りへ入ってきて、味方に追われる
+        e.z -= dt * 15;
+        e.fx += (e.side * 0.60 - e.fx) * Math.min(1, 0.55 * dt);
+        e.y += Math.sin(state.t * 2.6 + e.phase) * dt * 0.12;
+        e.bank = Math.sin(state.t * 2.6 + e.phase) * 0.35;
+        if (e.z < 34) e.flee = true;   // 倒しきれなかったら端へ逃げる
+      }
+    }
+    state.sideEnemies = state.sideEnemies.filter(function (en) {
+      return !en.dead && Math.abs(en.fx) < 1.45 && en.z > 4;
+    });
+    for (i = 0; i < state.allies.length; i++) {
+      a = state.allies[i];
+      if (a.t < 0) { a.t += dt; continue; }
+      if (a.mode === "chase") {
+        var tgt = a.target;
+        if (!tgt || tgt.dead || tgt.flee) { a.mode = "exit"; continue; }
+        // 画面端の射撃位置まで入って、敵を追う
+        var wantFx = a.side * 0.80, wantY = tgt.y - 0.14, wantZ = 36;
+        a.fx += (wantFx - a.fx) * Math.min(1, 1.1 * dt);
+        a.y += (wantY - a.y) * Math.min(1, 1.4 * dt);
+        a.z += (wantZ - a.z) * Math.min(1, 1.1 * dt);
+        a.bank += (clamp((wantFx - a.fx) * -1.4, -0.7, 0.7) - a.bank) *
+          Math.min(1, 5 * dt);
+        a.fireCd -= dt;
+        if (a.z > 25 && a.fireCd <= 0) {
+          a.fireCd = rand(0.4, 0.65);
+          state.allyTracers.push({ ally: a, target: tgt, t: 0, dur: 0.16 });
+          tgt.flash = 0.12;
+          tgt.hp--;
+          spawnParticles(sideWorldX(tgt.fx, tgt.z), tgt.y, tgt.z, 5,
+            ["#ffffff", "#ffd166", "#ff8a5c"], 0.55);
+          if (tgt.hp <= 0) { destroySideEnemy(tgt); a.mode = "exit"; }
+        }
+      } else {
+        // 倒したらバンクして画面端へ抜けていく
+        a.fx += a.side * dt * 0.55;
+        a.z -= dt * 9;
+        a.y += dt * 0.12;
+        a.bank += ((-a.side * 0.85) - a.bank) * Math.min(1, 4 * dt);
+      }
+    }
+    state.allies = state.allies.filter(function (al) {
+      return Math.abs(al.fx) < 1.45 && al.z > 3;
+    });
+    for (i = 0; i < state.allyTracers.length; i++) state.allyTracers[i].t += dt;
+    state.allyTracers = state.allyTracers.filter(function (tr) {
+      return tr.t < tr.dur && !tr.target.dead;
+    });
+  }
+
   // ---------- バレルロール ----------
   function startBarrel(dir) {
     if (state.mode !== "playing" || state.barrelT >= 0) return;
@@ -1178,6 +1310,10 @@
     state.barrelT = -1;
     state.bullets = []; state.shootCd = 0; state.dragPitch = 0;
     state.enemies = []; state.enemyBullets = []; state.particles = [];
+    state.allies = []; state.sideEnemies = []; state.allyTracers = [];
+    spawnSidePair("wingman", 0);
+    spawnSidePair("mechanic", 1.1);
+    spawnSidePair("commander", 2.2);
     state.enemySpawnT = 2.0; state.hp = state.maxHp; state.kills = 0;
     state.invuln = 0; state.hurt = 0;
     state.dragTX = 0; state.dragTY = 0.1;
@@ -1664,6 +1800,7 @@
       pt.vy -= dt * 0.35; pt.rot += pt.vr * dt;
     }
     state.particles = state.particles.filter(function (pt) { return pt.life > 0 && pt.z > -8; });
+    updateSideBattle(dt);
     for (i = 0; i < state.stars.length; i++) {
       var s = state.stars[i];
       s.z -= speed * dt;
@@ -2231,6 +2368,92 @@
       }
     }
   }
+  function drawSideEnemies() {
+    var sorted = state.sideEnemies.slice().sort(function (a, b) { return b.z - a.z; });
+    for (var i = 0; i < sorted.length; i++) {
+      var e = sorted[i];
+      if (e.t < 0 || e.dead) continue;
+      var p = sidePos(e);
+      var u = clamp(Math.min(p.s * 0.44, W * 0.07), 8, 46);
+      var body = e.type === "weaver" ? [151, 82, 220] :
+        (e.type === "charger" ? [190, 38, 48] : [232, 116, 44]);
+      var dark = e.type === "weaver" ? [92, 42, 145] :
+        (e.type === "charger" ? [105, 20, 32] : [145, 64, 28]);
+      if (e.flash > 0) { body = [255, 255, 255]; dark = [255, 220, 160]; }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(e.bank || 0);
+      poly([[-0.18*u,-0.08*u],[-1.25*u,-0.55*u],[-1.02*u,0.18*u],[-0.22*u,0.22*u]],
+        shadeRgb(dark, 0.9), "rgba(20,10,30,0.55)");
+      poly([[0.18*u,-0.08*u],[1.25*u,-0.55*u],[1.02*u,0.18*u],[0.22*u,0.22*u]],
+        shadeRgb(dark, 1.05), "rgba(20,10,30,0.55)");
+      poly([[0,-0.72*u],[0.30*u,-0.12*u],[0.22*u,0.48*u],[0,0.62*u],[-0.22*u,0.48*u],[-0.30*u,-0.12*u]],
+        shadeRgb(body, 1), "rgba(20,10,30,0.6)");
+      poly([[0,-0.48*u],[0.16*u,-0.08*u],[0,0.08*u],[-0.16*u,-0.08*u]],
+        e.flash > 0 ? "#ffffff" : "#8fe8ff", "rgba(20,10,30,0.45)");
+      poly([[-0.13*u,0.38*u],[0.13*u,0.38*u],[0,0.78*u]],
+        "rgba(255,170,60,0.9)", null);
+      ctx.restore();
+    }
+  }
+  function drawAllies() {
+    // 味方の曳光弾（自機の弾とは色を変えて、味方の射撃だと分かるように）
+    ctx.save();
+    ctx.lineCap = "round";
+    for (var i = 0; i < state.allyTracers.length; i++) {
+      var tr = state.allyTracers[i];
+      var pa = sidePos(tr.ally), pb = sidePos(tr.target);
+      var head = clamp(tr.t / tr.dur, 0, 1), tail = clamp(head - 0.45, 0, 1);
+      var hx = pa.x + (pb.x - pa.x) * head, hy = pa.y + (pb.y - pa.y) * head;
+      var tx = pa.x + (pb.x - pa.x) * tail, ty = pa.y + (pb.y - pa.y) * tail;
+      var col = COMM_MEMBERS[tr.ally.memberId].color;
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy);
+      ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.stroke();
+      ctx.globalAlpha = 0.95;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy);
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.restore();
+    var sorted = state.allies.slice().sort(function (a, b) { return b.z - a.z; });
+    for (var j = 0; j < sorted.length; j++) {
+      var a = sorted[j];
+      if (a.t < 0) continue;
+      var m = COMM_MEMBERS[a.memberId];
+      var p = sidePos(a);
+      var u = clamp(Math.min(p.s * 0.34, W * 0.085), 14, 64);
+      ctx.save();
+      ctx.translate(p.x, p.y + Math.sin(state.t * 7 + a.phase) * 1.5);
+      ctx.rotate(a.bank || 0);
+      // 後ろから見た味方機：主翼はメンバーの色、胴体は明るいグレー
+      poly([[-0.16*u,0.02*u],[-1.45*u,-0.42*u],[-1.30*u,0.16*u],[-0.20*u,0.30*u]],
+        m.dark, "rgba(10,25,50,0.55)");
+      poly([[0.16*u,0.02*u],[1.45*u,-0.42*u],[1.30*u,0.16*u],[0.20*u,0.30*u]],
+        m.color, "rgba(10,25,50,0.55)");
+      poly([[-1.42*u,-0.42*u],[-1.30*u,-0.78*u],[-1.18*u,-0.30*u]], m.color,
+        "rgba(10,25,50,0.5)");
+      poly([[1.42*u,-0.42*u],[1.30*u,-0.78*u],[1.18*u,-0.30*u]], m.color,
+        "rgba(10,25,50,0.5)");
+      poly([[0,-0.95*u],[0.24*u,-0.30*u],[0.20*u,0.42*u],[0,0.55*u],[-0.20*u,0.42*u],[-0.24*u,-0.30*u]],
+        "#d7dee8", "rgba(10,25,50,0.6)");
+      poly([[0,-0.78*u],[0.15*u,-0.34*u],[0,-0.12*u],[-0.15*u,-0.34*u]],
+        "#8fe8ff", "rgba(10,25,50,0.45)");
+      poly([[-0.05*u,-0.30*u],[0.05*u,-0.30*u],[0.05*u,0.34*u],[-0.05*u,0.34*u]],
+        m.color, null);
+      poly([[-0.11*u,0.42*u],[0.11*u,0.42*u],[0,0.42*u + u * (0.35 + Math.random() * 0.25)]],
+        "rgba(255,170,60,0.9)", null);
+      ctx.restore();
+      // 誰の機か分かるよう、小さく名前を出す
+      ctx.save();
+      ctx.font = "13px DotGothic16, sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 3; ctx.strokeStyle = "rgba(4,16,40,0.85)";
+      ctx.strokeText(m.name, p.x, p.y + u * 1.05 + 12);
+      ctx.fillStyle = m.color;
+      ctx.fillText(m.name, p.x, p.y + u * 1.05 + 12);
+      ctx.restore();
+    }
+  }
   function drawEnemyBullets() {
     ctx.save();
     ctx.lineCap = "round";
@@ -2307,6 +2530,8 @@
     drawBackground();
     drawStars();
     drawRings();
+    drawSideEnemies();
+    drawAllies();
     drawEnemies();
     drawEnemyBullets();
     drawBullets();
@@ -2344,6 +2569,7 @@
     COMM_MEMBERS: COMM_MEMBERS,
     comm: comm, commSay: commSay, commLine: commLine,
     spawnEnemy: spawnEnemy, damagePlayer: damagePlayer, gameOver: gameOver,
+    spawnSidePair: spawnSidePair, updateSideBattle: updateSideBattle,
     inputState: function () {
       return { dragging: dragging, dragPointerId: dragPointerId,
         fireHeld: fireHeld, fireCount: Object.keys(firePointerIds).length };
