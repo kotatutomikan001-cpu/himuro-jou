@@ -109,10 +109,6 @@
       <div class="panel">
         <div class="smallTitle">風雲！氷室城　STAGE 2</div>
         <h1><span class="vs">決戦！</span>ミニうつろ</h1>
-        <div class="desc">
-          ミニうつろは 分割して 反対側へ飛んでくる！<br>
-          全部くっついた後は しばらく動かない！
-        </div>
         <div class="controls pcOnly">
           移動：←→キー／A・Dキー（左スティック）<br>
           ジャンプ：↑キー／Wキー／スペース（Aボタン）<br>
@@ -873,23 +869,20 @@
 
     /* 弱点：胸のごしゅワッペン（🐸マーク）。
        最初の分裂以降、全部くっついて動かなくなっている間だけ
-       光る輪で示す（最初の出現直後は表示しない） */
+       ぼんやり光らせる（最初の出現直後は表示しない） */
     if (bossWeakPointOpen(now)) {
       var wp = bossWappenCenter();
-      var pulse = 1 + Math.sin(now * 10) * 0.12;
+      var glow = 0.20 + Math.sin(now * 4) * 0.05;
       ctx.save();
-      ctx.shadowColor = "#ffe066"; ctx.shadowBlur = 22;
-      ctx.strokeStyle = "#ffe066"; ctx.lineWidth = 4;
+      ctx.translate(wp.x, wp.y);
+      ctx.scale(1, WAPPEN_RY / WAPPEN_RX);
+      var grad = ctx.createRadialGradient(0, 0, 0, 0, 0, WAPPEN_RX * 1.5);
+      grad.addColorStop(0, "rgba(255,224,102," + glow.toFixed(3) + ")");
+      grad.addColorStop(1, "rgba(255,224,102,0)");
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.ellipse(wp.x, wp.y, WAPPEN_RX * pulse, WAPPEN_RY * pulse,
-                  0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(wp.x, wp.y, (WAPPEN_RX + 7) * pulse, (WAPPEN_RY + 7) * pulse,
-                  0, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.arc(0, 0, WAPPEN_RX * 1.5, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
   }
@@ -950,14 +943,6 @@
     /* 体力ゲージ（左側・縦） */
     drawGauge(16, player.hp, PLAYER_MAX, "#57e85e", "ご");
     drawGauge(52, boss.hp, BOSS_MAX, "#ff5a3c", "ミ");
-
-    if (state === "playing" && bossWeakPointOpen(now)) {
-      ctx.fillStyle = "#ffe066";
-      ctx.font = "26px DotGothic16, sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.shadowColor = "#000"; ctx.shadowBlur = 0;
-      ctx.fillText("いまだ！ 胸のごしゅワッペンをねらえ！", W / 2, 34);
-    }
   }
 
   var last = performance.now() / 1000;

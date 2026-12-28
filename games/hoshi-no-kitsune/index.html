@@ -592,15 +592,16 @@
 
 
   // ---------- 通信画面 ----------
-  // 通信相手はここで設定する（トモコ／カタルは女の子、ワビスケは男の子。顔は仮）。
+  // 通信相手はここで設定する（トモコは茶髪、カタルは金髪の女の子。
+  // ワビスケは糸目の男の子。顔は仮）。
   // name（名前）と role（役職）を書き換えれば表示が変わる。
   // img に顔画像のファイル名（例 "comm-wingman.png"）を入れ、同フォルダに
   // その画像を置くと、仮のポリゴン顔の代わりにその画像が表示される。
   // img が空の間は color / dark / accent の色で仮の顔を描く。
   // セリフは下の commLine() の中にある。
   var COMM_MEMBERS = {
-    wingman:  { name: "トモコ", role: "相棒",   girl: true,  img: "", color: "#37c8ff", dark: "#145da8", accent: "#ffe066" },
-    mechanic: { name: "カタル", role: "整備士", girl: true,  img: "", color: "#ffb84d", dark: "#9a5a16", accent: "#7dff9a" },
+    wingman:  { name: "トモコ", role: "相棒",   girl: true,  img: "", color: "#37c8ff", dark: "#145da8", accent: "#ffe066", hair: "#96613a", hairDark: "#6b4226" },
+    mechanic: { name: "カタル", role: "整備士", girl: true,  img: "", color: "#ffb84d", dark: "#9a5a16", accent: "#7dff9a", hair: "#f2cf5f", hairDark: "#c9972f" },
     commander:{ name: "ワビスケ", role: "司令官", girl: false, img: "", color: "#2fbf71", dark: "#14532d", accent: "#ffe066" }
   };
   Object.keys(COMM_MEMBERS).forEach(function (id) {
@@ -650,9 +651,9 @@
     }
     if (member.girl) {
       // 女の子（トモコ／カタル）：長い髪・リボン・まつげ・ほっぺ
-      p([[26,140],[30,58],[48,26],[73,18],[98,26],[116,58],[120,140],[104,140],[108,84],[104,58],[42,58],[38,84],[42,140]], member.dark); // 長い髪
+      p([[26,140],[30,58],[48,26],[73,18],[98,26],[116,58],[120,140],[104,140],[108,84],[104,58],[42,58],[38,84],[42,140]], member.hairDark || member.dark); // 長い髪
       p([[40,126],[46,60],[73,40],[100,60],[106,126]], "#ffe0bd");       // 顔
-      p([[38,62],[48,32],[73,24],[98,32],[108,62],[94,48],[82,58],[73,46],[64,58],[52,48]], member.color); // 前髪
+      p([[38,62],[48,32],[73,24],[98,32],[108,62],[94,48],[82,58],[73,46],[64,58],[52,48]], member.hair || member.color); // 前髪
       p([[30,70],[46,60],[46,94],[32,106]], member.dark);               // 通信ヘッドセット
       p([[116,70],[100,60],[100,94],[114,106]], member.dark);
       // リボン
@@ -674,7 +675,7 @@
       else { c.moveTo(66, 104); c.quadraticCurveTo(73, 110, 80, 104); }
       c.stroke();
     } else {
-      // 男の子（ワビスケ）：短い髪・帽子・太い眉
+      // 男の子（ワビスケ）：短い髪・帽子・糸目
       p([[34,126],[42,62],[72,38],[104,62],[112,126]], "#f2c79b");       // 顔
       p([[28,66],[42,30],[72,16],[104,30],[118,66],[96,52],[50,52]], member.dark); // 帽子・ヘルメット
       p([[42,30],[72,16],[104,30],[96,52],[50,52]], member.color);
@@ -683,8 +684,12 @@
       c.fillStyle = member.accent;
       c.fillRect(62, 27, 20, 8);                                          // ワッペン
       c.fillStyle = "#172033";
-      c.fillRect(50, 70, 14, 4); c.fillRect(82, 70, 14, 4);               // 太い眉
-      c.fillRect(52, 79, 11, 7); c.fillRect(84, 79, 11, 7);               // 目
+      c.fillRect(50, 70, 14, 4); c.fillRect(82, 70, 14, 4);               // 眉
+      c.strokeStyle = "#172033"; c.lineWidth = 3; c.lineCap = "round";   // 糸目の細い目
+      c.beginPath();
+      c.moveTo(51, 82); c.quadraticCurveTo(58, 86, 65, 82);
+      c.moveTo(81, 82); c.quadraticCurveTo(88, 86, 95, 82);
+      c.stroke();
       c.strokeStyle = "#7a3b25"; c.lineWidth = 4; c.lineCap = "round";
       c.beginPath();
       if (talking) { c.moveTo(62, 104); c.lineTo(84, 104); }
