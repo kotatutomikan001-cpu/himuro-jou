@@ -444,9 +444,39 @@
   var CONTACT_DAMAGE = 3, SHOT_DAMAGE = 2;
   var player = null, boss = null;
 
+  /* 画面中央の浮遊足場。横幅はごしゅ（幅54px）の3マス分=162px、
+     厚みは薄めの16px。上面は中央344pxを中心に上下54pxずつ
+     （合計108px＝2マス分）を6秒周期でゆっくり往復する。
+     上から着地できる一方通行足場で、下・横からはすり抜ける。
+     球と小さなミニうつろも足場をすり抜ける。 */
+  var PLATFORM_X = 480, PLATFORM_W = 162, PLATFORM_H = 16;
+  var PLATFORM_CENTER_Y = 344, PLATFORM_AMPLITUDE = 54;
+  var PLATFORM_PERIOD = 6;
+  var platform = { x: PLATFORM_X, w: PLATFORM_W, h: PLATFORM_H,
+                   top: PLATFORM_CENTER_Y, prevTop: PLATFORM_CENTER_Y,
+                   vy: 0, time: 0 };
+  function updatePlatform(dt) {
+    platform.prevTop = platform.top;
+    platform.time += dt;
+    platform.top = PLATFORM_CENTER_Y +
+      Math.sin(platform.time / PLATFORM_PERIOD * Math.PI * 2) *
+      PLATFORM_AMPLITUDE;
+    var delta = platform.top - platform.prevTop;
+    platform.vy = dt > 0 ? delta / dt : 0;
+    return delta;
+  }
+  function playerOverPlatform() {
+    return player.x + 18 > platform.x - platform.w / 2 &&
+           player.x - 18 < platform.x + platform.w / 2;
+  }
+
   function resetGame() {
+    platform.time = 0;
+    platform.top = PLATFORM_CENTER_Y;
+    platform.prevTop = PLATFORM_CENTER_Y;
+    platform.vy = 0;
     player = { x: 300, y: FLOOR_Y, vx: 0, vy: 0, w: 54, h: 80,
-               face: 1, hp: PLAYER_MAX, onGround: true,
+               face: 1, hp: PLAYER_MAX, onGround: true, onPlatform: false,
                invulnUntil: 0, shootAt: 0, hurtAt: -9, shootPoseUntil: 0 };
     boss = { side: 1,              // 1=右側, -1=左側
              fromSide: 1,          // 分割元の側（分割中だけ使う）
@@ -886,6 +916,7 @@
     player.vx = (player.x < fromX ? -1 : 1) * 240;
     player.vy = -260;
     player.onGround = false;
+    player.onPlatform = false;
     shake = Math.max(shake, 6);
     sndHurt();
     burst(player.x, player.y - 44, 12, "#ff5a3c");
@@ -902,11 +933,18 @@
     /* タイトル／ゲームオーバー画面でもA・STARTを受け付けるため、
        プレイ中かどうかに関わらず毎フレームパッドを読む。 */
     var pad = readPad();
+    /* 足場はタイトル画面とプレイ中だけゆっくり上下する。
+       乗っている間は、足場の移動分だけごしゅも一緒に運ぶ。 */
+    var platformDelta = 0;
+    if (state === "title" || state === "playing") {
+      platformDelta = updatePlatform(dt);
+    }
     if (state !== "playing") {
       jumpQueued = false;
       shootQueued = false;
       return;
     }
+    if (player.onPlatform) player.y += platformDelta;
 
     var left = keys["arrowleft"] || keys["a"] || touch.left || pad.left;
     var right = keys["arrowright"] || keys["d"] || touch.right || pad.right;
@@ -922,17 +960,44 @@
     if (jumpQueued && player.onGround) {
       player.vy = -640;
       player.onGround = false;
+      player.onPlatform = false;
       sndJump();
     }
     jumpQueued = false;
     /* ジャンプ入力を離すと上昇が弱まる（高さ調整） */
-    var gravity = (!jumpHeld && player.vy < -180) ? 2600 : 1500;
-    player.vy += gravity * dt;
+    var prevY = player.y;
     player.x += player.vx * dt;
-    player.y += player.vy * dt;
     player.x = Math.max(ARENA_L + 26, Math.min(ARENA_R - 26, player.x));
+    if (player.onPlatform) {
+      if (playerOverPlatform()) {
+        /* 足場の上面に吸着し、上下移動へ追従する */
+        player.y = platform.top;
+        player.vy = 0;
+        player.onGround = true;
+      } else {
+        /* 端から外れたら、足場の上下速度を引き継いで落ちる */
+        player.onPlatform = false;
+        player.onGround = false;
+        player.vy = platform.vy;
+        player.y += player.vy * dt;
+      }
+    } else {
+      var gravity = (!jumpHeld && player.vy < -180) ? 2600 : 1500;
+      player.vy += gravity * dt;
+      player.y += player.vy * dt;
+      /* 一方通行足場：上から落ちて上面を横切った時だけ着地する。
+         下からジャンプした時や横から来た時はすり抜ける。 */
+      if (player.vy >= 0 && playerOverPlatform() &&
+          prevY <= platform.prevTop + 2 && player.y >= platform.top) {
+        player.y = platform.top;
+        player.vy = 0;
+        player.onGround = true;
+        player.onPlatform = true;
+      }
+    }
     if (player.y >= FLOOR_Y) {
       player.y = FLOOR_Y; player.vy = 0; player.onGround = true;
+      player.onPlatform = false;
     }
     if (player.y < 130) { player.y = 130; player.vy = Math.max(player.vy, 0); }
 
@@ -941,7 +1006,8 @@
         shots.length < 4) {
       player.shootAt = now;
       player.shootPoseUntil = now + 0.24;
-      shots.push({ x: player.x + player.face * 42, y: player.y - 36,
+      /* 手を短くしたので、球は手の先（中心から約37px）から出す */
+      shots.push({ x: player.x + player.face * 37, y: player.y - 36,
                    vx: player.face * 560, r: 15 });
       sndShoot();
     }
@@ -1120,6 +1186,48 @@
     ctx.fillRect(ARENA_R + 10, 0, 4, FLOOR_Y);
   }
 
+  /* 画面中央の浮遊足場（城の石板。上面だけ乗れる一方通行） */
+  function drawPlatform() {
+    var x = Math.round(platform.x - platform.w / 2);
+    var y = Math.round(platform.top);
+    var w = platform.w, h = platform.h;
+    /* 床に落ちる影で、浮いている高さが分かるようにする */
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,24,.20)";
+    ctx.beginPath();
+    ctx.ellipse(platform.x, FLOOR_Y + 18, w * 0.42, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    /* 石板本体：角を少し落としたドット絵風の薄い板 */
+    ctx.fillStyle = "#20294f";
+    ctx.fillRect(x + 4, y, w - 8, h);
+    ctx.fillRect(x, y + 4, w, h - 8);
+    ctx.fillStyle = "#46538a";
+    ctx.fillRect(x + 4, y + 4, w - 8, h - 8);
+    ctx.fillStyle = "#35406f";
+    ctx.fillRect(x + 4, y + 10, w - 8, h - 10);
+    /* 上面の明るい縁と青いライン（左右の壁の青と合わせる） */
+    ctx.fillStyle = "#eaf6ff";
+    ctx.fillRect(x + 4, y, w - 8, 3);
+    ctx.fillStyle = "#3fa9f5";
+    ctx.fillRect(x + 4, y + 3, w - 8, 3);
+    /* ごしゅ3マス分が分かるよう、54pxごとに石の継ぎ目を入れる */
+    ctx.fillStyle = "rgba(10,16,48,.55)";
+    ctx.fillRect(x + 53, y + 6, 2, h - 8);
+    ctx.fillRect(x + 107, y + 6, 2, h - 8);
+    /* 金の鋲 */
+    ctx.fillStyle = "#ffe066";
+    [27, 81, 135].forEach(function (dx) {
+      ctx.fillRect(x + dx - 2, y + 9, 4, 4);
+    });
+    /* 下側の小さな石の歯（浮遊する足場らしく） */
+    ctx.fillStyle = "#20294f";
+    [18, 72, 126].forEach(function (dx) {
+      ctx.fillRect(x + dx, y + h, 18, 3);
+      ctx.fillRect(x + dx + 4, y + h + 3, 10, 3);
+    });
+    ctx.restore();
+  }
+
   /* ロックマン風：左側に敵味方の縦ゲージ */
   function drawGauge(x, hp, max, color, label) {
     var segH = 9, gap = 2, w = 18;
@@ -1283,6 +1391,7 @@
     }
     drawRoom(now);
     drawBoss(now);
+    drawPlatform();
 
     /* 球（縮小表示） */
     shots.forEach(function (s) {
@@ -1353,6 +1462,7 @@
     start: startGame,
     state: function () { return state; },
     player: function () { return player; },
+    platform: function () { return platform; },
     boss: function () { return boss; },
     pieces: function () { return pieces; },
     shots: function () { return shots; },

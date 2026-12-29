@@ -81,6 +81,19 @@
     touch-action:none; -webkit-tap-highlight-color:transparent; }
   #fireBtn:active { transform:scale(.93); }
   body.playing #fireBtn { display:block; }
+  /* バレルロール専用ボタン：FIREの上に左回転／右回転を並べる。
+     右手の親指でFIREと持ち替えやすく、通信枠（左下）やHUD（上部）と重ならない。
+     スマホ（タッチ端末）でプレイ中だけ出す */
+  .rollBtn { position:fixed; bottom:118px; z-index:6; width:58px; height:58px;
+    border-radius:50%; border:3px solid rgba(255,255,255,.75); display:none;
+    background:radial-gradient(circle at 35% 30%, rgba(120,200,255,.95), rgba(40,90,210,.85));
+    color:#fff; font-weight:bold; font-size:26px; line-height:1; font-family:inherit;
+    text-shadow:0 2px 3px rgba(0,0,0,.5); box-shadow:0 6px 16px rgba(0,0,20,.45);
+    touch-action:none; -webkit-tap-highlight-color:transparent; }
+  #rollLeftBtn { right:84px; }
+  #rollRightBtn { right:18px; }
+  .rollBtn:active { transform:scale(.93); }
+  body.playing.touch-device .rollBtn { display:block; }
   /* 通信画面：FIREボタン（右下）と重ならないよう左下に置く */
   #comm { position:fixed; left:16px; bottom:16px; z-index:12; display:flex; gap:14px;
     width:min(640px, calc(100vw - 136px)); min-height:104px; padding:12px 16px 12px 12px;
@@ -286,6 +299,15 @@
     filter:drop-shadow(5px 5px 0 rgba(0,0,0,.55));
   }
   #fireBtn:active { transform:translateY(3px); }
+  .rollBtn {
+    border:4px solid #fff; border-radius:0; font-weight:400;
+    background:linear-gradient(rgba(120,200,255,.95) 0 50%, rgba(40,90,210,.92) 50% 100%);
+    clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),
+      calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);
+    text-shadow:2px 2px 0 #000; box-shadow:none;
+    filter:drop-shadow(5px 5px 0 rgba(0,0,0,.55));
+  }
+  .rollBtn:active { transform:translateY(3px); }
   /* 通信枠は半透明にして背景が透けて見えるようにする
      （文字は影付きで読める濃さを保つ。枠の大きさはそのまま） */
   #comm {
@@ -323,6 +345,8 @@
     #commIcon { width:48px; height:48px; flex-basis:48px; }
     #commName { font-size:14px; margin-bottom:2px; }
     #commText { font-size:16px; line-height:1.45; }
+    .rollBtn { bottom:112px; width:52px; height:52px; font-size:23px; }
+    #rollLeftBtn { right:78px; }
   }
 
 
@@ -387,13 +411,15 @@
 <div id="game"><canvas id="cv"></canvas></div>
 
 <div id="hud">
-  <div class="box" id="count">リング 0 / 10<br><span class="dots" id="dots">○○○○○○○○○○</span></div>
+  <div class="box" id="count">リング 0 / 20<br><span class="dots" id="dots">○○○○○○○○○○<br>○○○○○○○○○○</span></div>
   <div class="box" id="shield"><div class="label"><span>シールド</span><span id="shieldText">100</span><span id="kills">撃破 0 / 20</span></div>
     <div id="shieldBar"><div id="shieldFill"></div></div></div>
   <div class="box" id="timer">0.00</div>
 </div>
 
 <button id="fireBtn">FIRE</button>
+<button class="rollBtn" id="rollLeftBtn" aria-label="左バレルロール">↺</button>
+<button class="rollBtn" id="rollRightBtn" aria-label="右バレルロール">↻</button>
 
 <div id="bgmControls">
   <button id="bgmToggle" type="button">♪ BGM ON</button>
@@ -414,14 +440,14 @@
   <a class="backLink" href="../../?map">◀ 氷室城へもどる</a>
   <div class="series"><span class="fuun">風雲！</span><span class="jou">氷室城</span></div>
   <h1><span class="ring">◎</span> 星のきつね<span class="kari">（仮）</span></h1>
-  <div class="sub">リングを10個くぐって、敵を20機撃墜しよう！<br>両方そろってクリアだ。シールドを守りきれ！</div>
+  <div class="sub">リングを20個くぐって、敵を20機撃墜しよう！<br>両方そろってクリアだ。シールドを守りきれ！</div>
   <button class="btn" id="startBtn">スタート</button>
   <div class="blink">PRESS START BUTTON</div>
   <div class="help" id="helpTouch">
     <div class="helpTitle">操作方法</div>
     移動：ドラッグ<br>
     射撃：FIREボタン（押しっぱなしで連射、移動しながら撃てる）<br>
-    バレルロール：左右フリック2回（敵弾を弾ける）<br>
+    バレルロール：FIREの上の↺↻ボタン（敵弾を弾ける）<br>
     リング通過でシールド少し回復！
   </div>
   <div class="help" id="helpPc">
@@ -436,7 +462,7 @@
 
 <div class="overlay hidden" id="clearScreen">
   <h1>クリア！</h1>
-  <div class="sub">リング10個通過＆敵20機撃墜！</div>
+  <div class="sub">リング20個通過＆敵20機撃墜！</div>
   <div class="result" id="resultTime">0.00 秒</div>
   <div class="best" id="bestTime"></div>
   <div class="blink">つぎのステージへ すすむ…</div>
@@ -445,7 +471,7 @@
 <div class="overlay hidden" id="overScreen">
   <h1>撃墜…</h1>
   <div class="sub">シールドが尽きてしまった</div>
-  <div class="result" id="overResult">リング 0 / 10</div>
+  <div class="result" id="overResult">リング 0 / 20</div>
   <div class="best" id="overStats"></div>
   <button class="btn" id="retryBtn">もう一度</button>
   <div class="blink">PRESS START</div>
@@ -500,7 +526,7 @@
   resize();
 
   // ---------- ゲーム状態 ----------
-  var GOAL = 10;              // クリア条件：リング通過数
+  var GOAL = 20;              // クリア条件：リング通過数
   var KILL_GOAL = 20;         // クリア条件：敵撃墜数（両方そろってクリア）
   var RING_R = 0.62;          // リング半径（ワールド単位）
   var PX_MAX = 1.7, PY_MIN = -0.95, PY_MAX = 1.05;
@@ -518,7 +544,7 @@
     flash: 0, flashText: "", shake: 0, t: 0
   };
   var best = null;
-  try { var b = localStorage.getItem("ring-flight-best-v3"); if (b) best = parseFloat(b); } catch (e) {}
+  try { var b = localStorage.getItem("ring-flight-best-v4"); if (b) best = parseFloat(b); } catch (e) {}
   /* 氷室城の進行はセーブしない。クリア数はURL（?cleared=<数>）で
      その回の中だけ引き継ぎ、戻るリンクにも付けておく。 */
   var clearedBefore = 0;
@@ -900,7 +926,7 @@
   function commLine(kind, dir) {
     var line;
     if (kind === "start") {
-      return commSay("commander", "よっしゃ、出撃や！リング10個くぐって、敵を20機撃墜するんやで！", 2);
+      return commSay("commander", "よっしゃ、出撃や！リング20個くぐって、敵を20機撃墜するんやで！", 2);
     }
     if (kind === "pass") {
       if (state.count >= GOAL && state.kills < KILL_GOAL) {
@@ -916,7 +942,7 @@
         return commSay(line[0], line[1], 2);
       }
       if (state.count === 1) return commSay("wingman", "やった、1個目！その調子、その調子♪", 3);
-      if (state.count === 5) return commSay("commander", "リング半分や！集中切らしたらあかんで！", 3);
+      if (state.count === GOAL / 2) return commSay("commander", "リング半分や！集中切らしたらあかんで！", 3);
       if (state.count === GOAL - 1) {
         return commSay("wingman", state.kills >= KILL_GOAL
           ? "リングあと1個！最後もきれいに決めてね！"
@@ -1378,7 +1404,7 @@
     beep(660, 0.12, "sine", 0.1);
     commLine("start");
   }
-  // クリア条件はリング10個通過かつ敵20機撃墜。片方だけでは終わらず、
+  // クリア条件はリング20個通過かつ敵20機撃墜。片方だけでは終わらず、
   // リングも敵も出続ける（リング通過の回復もそのまま使える）。
   function checkClear() {
     if (state.mode !== "playing") return false;
@@ -1397,7 +1423,7 @@
     var isBest = (best === null || state.time < best);
     if (isBest) {
       best = state.time;
-      try { localStorage.setItem("ring-flight-best-v3", String(best)); } catch (e) {}
+      try { localStorage.setItem("ring-flight-best-v4", String(best)); } catch (e) {}
     }
     bestTime.textContent = (isBest ? "自己ベスト更新！　" : "") + "ベスト " + best.toFixed(2) +
       " 秒　／　撃破 " + state.kills + "機　／　残りシールド " + Math.ceil(state.hp);
@@ -1448,8 +1474,11 @@
     countEl.firstChild.textContent = "リング " + state.count + " / " + GOAL +
       (state.count >= GOAL ? " ✓" : "");
     var d = "";
-    for (var i = 0; i < GOAL; i++) d += (i < state.count ? "●" : "○");
-    dotsEl.textContent = d;
+    for (var i = 0; i < GOAL; i++) {
+      if (i === GOAL / 2) d += "<br>";   // 20個は10個ずつ2段で表示（HUDが横に広がりすぎないよう）
+      d += (i < state.count ? "●" : "○");
+    }
+    dotsEl.innerHTML = d;
     timerEl.textContent = state.time.toFixed(2);
     var hpRate = clamp(state.hp / state.maxHp, 0, 1);
     shieldFill.style.width = (hpRate * 100) + "%";
@@ -1489,13 +1518,10 @@
   // マルチタッチ対応：移動ドラッグとFIREは別々のpointerIdで追跡し、
   // 撃ちながら移動できるようにする（片方を離してももう片方は続く）
   var dragging = false, dragPointerId = null, lastTX = 0, lastTY = 0;
-  var flickX = 0, flickY = 0, flickT = 0;
-  var lastFlickDir = 0, lastFlickTime = -1e9;
   cv.addEventListener("pointerdown", function (e) {
     if (dragPointerId !== null) return;   // 移動用は最初の1本だけ（2本目で座標が飛ばない）
     dragPointerId = e.pointerId;
     dragging = true; lastTX = e.clientX; lastTY = e.clientY;
-    flickX = e.clientX; flickY = e.clientY; flickT = performance.now();
     try { cv.setPointerCapture(e.pointerId); } catch (err) {}
     // ドラッグは目標位置だけを動かし、機体は傾いてゆっくり追いかける
     state.dragTX = state.px; state.dragTY = state.py;
@@ -1510,20 +1536,6 @@
   });
   function pointerEnd(e) {
     if (!e || e.pointerId !== dragPointerId) return;   // FIRE側を離しても移動は終わらない
-    if (dragging && state.mode === "playing" && typeof e.clientX === "number") {
-      // 左右フリック2回でバレルロール（移動用タッチだけで判定）
-      var dx = e.clientX - flickX, dy = e.clientY - flickY;
-      var dt = performance.now() - flickT;
-      if (Math.abs(dx) > 70 && dt < 280 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-        var dir = dx > 0 ? 1 : -1, now = performance.now();
-        if (dir === lastFlickDir && now - lastFlickTime < 500) {
-          startBarrel(dir);
-          lastFlickDir = 0;
-        } else {
-          lastFlickDir = dir; lastFlickTime = now;
-        }
-      }
-    }
     dragging = false;
     dragPointerId = null;
   }
@@ -1551,6 +1563,15 @@
   ["pointerup", "pointercancel"].forEach(function (ev) {
     fireBtn.addEventListener(ev, fireEnd);
     window.addEventListener(ev, fireEnd);   // ボタン外で離しても確実に止まる
+  });
+  // バレルロール専用ボタン（スマホ用。移動ドラッグやFIREと別の指でも押せる。
+  // 以前の左右フリック2回は難しかったため廃止した）
+  [["rollLeftBtn", -1], ["rollRightBtn", 1]].forEach(function (pair) {
+    var btn = document.getElementById(pair[0]);
+    btn.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      startBarrel(pair[1]);
+    });
   });
 
   var padPrevA = false, padPrevLB = false, padPrevRB = false;
