@@ -319,6 +319,13 @@
   function sndJump() { beep(300,.18,0,.04,"square",720); }
   function sndShoot() { beep(920,.12,0,.04,"square",420); }
   function sndClank() { beep(1568,.09,0,.05,"triangle"); beep(2093,.07,.02,.03,"triangle"); }
+  /* 最初の分裂前（弱点がまだ無い時）に球が当たった時の「キン！」。
+     高い倍音を重ねた金属っぽい弾き音で、効いていないことが分かるようにする */
+  function sndKinDeflect() {
+    beep(2637,.16,0,.055,"triangle");
+    beep(3520,.11,.01,.035,"sine");
+    beep(1976,.2,0,.028,"sine");
+  }
   function sndBossHit() { beep(220,.16,0,.07,"sawtooth",110); }
   function sndHurt() { beep(196,.22,0,.07,"sawtooth",82); }
   function sndSplit() { beep(1180,.3,0,.035,"square",260); }
@@ -981,9 +988,11 @@
           s.y > bc.y - boss.h * 0.47 && s.y < bc.y + boss.h * 0.47 &&
           (!bossWeakPointOpen(now) ||
            Math.abs(s.y - wp.y) > WAPPEN_RY + s.r)) {
-        /* 弱点が発生していない時やワッペン以外に当たっても効かない */
+        /* 弱点が発生していない時やワッペン以外に当たっても効かない。
+           最初の分裂前は「キン！」と弾く音、それ以降は従来の音 */
         s.clanked = true;
-        sndClank();
+        if (!boss.weakUnlocked) sndKinDeflect();
+        else sndClank();
         sparks.push({ x: s.x, y: s.y, at: now });
       }
       return true;
@@ -1293,9 +1302,10 @@
         var squash = player.onGround ? 1 : 1.06;
         /* 撃つ瞬間は右手を前に出す差分（反転時は左手が前に出る） */
         var shooting = now < player.shootPoseUntil && ready(imgPlayerShoot);
-        /* 王冠は目の間に描き込み済み。足を24px分短くした360px画像でも
-           頭・体の大きさと足元が今まで通りになるよう高さを換算する */
-        var drawH = 80 * 360 / 372 * squash;
+        /* 王冠は目の間に描き込み済み。足を体からちょこっと生えたくらいまで
+           短くした324px画像でも、頭・体の大きさと足元が今まで通りに
+           なるよう高さを換算する */
+        var drawH = 80 * 324 / 372 * squash;
         drawImageFlipped(shooting ? imgPlayerShoot : imgPlayer,
                          player.x, player.y - drawH / 2,
                          56, drawH, player.face < 0);
