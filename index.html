@@ -165,6 +165,9 @@
   #bgmHint { font-size:13px; color:#bfe3ff; letter-spacing:1px;
     text-shadow:1px 1px 0 #000; white-space:nowrap; }
   @media (max-width:600px) {
+    /* スマホ縦画面ではストーリー本文が大きく見えるので少し小さくする
+       （枠の固定サイズは変えない。PCは従来のまま） */
+    #storyText { font-size:min(4.7vw, 20px); }
     #stageInfo { height:9em; }
     #bgmControls { right:8px; bottom:8px; gap:7px; padding:6px 9px; }
     #bgmToggle { font-size:14px; }
@@ -182,6 +185,9 @@
      マップの大きさは画面の高さから決めて、スクロールなしで
      ステージ地点まで全部見えてタップできるようにする */
   @media (orientation:landscape) and (max-height:560px) {
+    /* スマホ横画面でもストーリー本文を少し小さくする
+       （幅が広く従来指定だと上限の23pxになってしまうため） */
+    #storyText { font-size:19px; }
     #mapView { padding:8px; }
     #mapPanel { width:min(98vw, 860px); max-height:96dvh; overflow:hidden;
       padding:10px 14px; display:grid; column-gap:16px; row-gap:6px;
@@ -285,7 +291,7 @@
 (function () {
   /* ===== ストーリー（差し替える時はここを書き換える） ===== */
   var STORY = [
-    "ある夜、氷室うつろ姫が\n氷室城にとらわれてしまった！",
+    "ある夜、うつろ姫が\n氷室城にとらわれてしまった！",
     "助けに行くのは、ごしゅ（カエル）。\nミニゲームを一つずつ攻略して、\nてっぺんのうつろ姫のもとへ向かえ！",
     "最後は崩れ落ちる城から\nうつろ姫を救出して脱出だ！\nいざ、風雲！氷室城！"
   ];
