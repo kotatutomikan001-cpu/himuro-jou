@@ -1016,42 +1016,6 @@
     ctx.restore();
   }
 
-  /* ごしゅの王冠（黄色・上が3つ尖った簡単な形）。
-     頭の突起の目を隠さないよう、突起の間の上に乗せる。
-     左右対称なので反転時もそのまま追従する */
-  var CROWN = [
-    "Y.......Y.......Y",
-    "YY......Y......YY",
-    "YYY.....Y.....YYY",
-    "YYYY...YYY...YYYY",
-    "YYYYYYYYYYYYYYYYY",
-    "YYYYYYYYYYYYYYYYY",
-    "OOOOOOOOOOOOOOOOO"
-  ];
-  function drawCrown(cx, baseY) {
-    var cell = 2, w = CROWN[0].length * cell, h = CROWN.length * cell;
-    var x0 = Math.round(cx - w / 2), y0 = Math.round(baseY - h);
-    /* 輪郭（濃い茶）を少しずらして先に描く */
-    ctx.fillStyle = "#2b180a";
-    [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (o) {
-      for (var r = 0; r < CROWN.length; r++) {
-        for (var c = 0; c < CROWN[r].length; c++) {
-          if (CROWN[r][c] !== ".") {
-            ctx.fillRect(x0 + c * cell + o[0], y0 + r * cell + o[1],
-                         cell, cell);
-          }
-        }
-      }
-    });
-    for (var r2 = 0; r2 < CROWN.length; r2++) {
-      for (var c2 = 0; c2 < CROWN[r2].length; c2++) {
-        var ch = CROWN[r2][c2];
-        if (ch === ".") continue;
-        ctx.fillStyle = ch === "O" ? "#f09614" : "#ffcd1e";
-        ctx.fillRect(x0 + c2 * cell, y0 + r2 * cell, cell, cell);
-      }
-    }
-  }
 
   function drawRoom(now) {
     var grad = ctx.createLinearGradient(0, 0, 0, H);
@@ -1329,11 +1293,12 @@
         var squash = player.onGround ? 1 : 1.06;
         /* 撃つ瞬間は右手を前に出す差分（反転時は左手が前に出る） */
         var shooting = now < player.shootPoseUntil && ready(imgPlayerShoot);
+        /* 王冠は目の間に描き込み済み。足を24px分短くした360px画像でも
+           頭・体の大きさと足元が今まで通りになるよう高さを換算する */
+        var drawH = 80 * 360 / 372 * squash;
         drawImageFlipped(shooting ? imgPlayerShoot : imgPlayer,
-                         player.x, player.y - 40 * squash,
-                         56, 80 * squash, player.face < 0);
-        /* 王冠は頭のてっぺん（突起の間）に乗せる */
-        drawCrown(player.x, player.y - 80 * squash + 3);
+                         player.x, player.y - drawH / 2,
+                         56, drawH, player.face < 0);
       }
     }
 
