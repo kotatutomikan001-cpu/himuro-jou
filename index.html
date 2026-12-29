@@ -97,11 +97,25 @@
   }
   .shake { animation:shake .3s steps(6); }
 
-  /* ===== ストーリー画面 ===== */
-  #storyPanel { width:min(94vw, 620px); padding:30px 26px 22px; cursor:pointer; }
-  #storyPanel h1 { font-size:min(8vw,36px); margin-bottom:20px; }
-  #storyText { min-height:6.4em; font-size:min(5.4vw,23px); line-height:1.9;
+  /* ===== ストーリー画面 =====
+     メッセージ枠はページの文字量で伸び縮みしないよう、幅・高さとも
+     画面サイズだけで決まる固定サイズにする（スマホで見ていて
+     枠の大きさがコロコロ変わらないように）。本文が入り切らない
+     長文の時だけ、枠の中でスクロールできるようにする */
+  #storyPanel { width:min(94vw, 620px);
+    height:min(460px, calc(100dvh - 28px), 118vw);
+    padding:30px 26px 22px; cursor:pointer;
+    display:flex; flex-direction:column; }
+  #storyPanel h1 { flex:0 0 auto; font-size:min(8vw,36px); line-height:1.25;
+    margin-bottom:20px; white-space:nowrap; max-width:100%;
+    overflow:hidden; text-overflow:ellipsis; }
+  /* ステージ名入りの見出しは長いので、1行に収まる大きさにする
+     （折り返して枠の高さが変わらないように） */
+  #storyPanel h1.stageTitle { font-size:min(5.5vw,30px); letter-spacing:1px; }
+  #storyText { flex:1 1 auto; min-height:0; overflow-y:auto;
+    touch-action:pan-y; font-size:min(5.4vw,23px); line-height:1.9;
     letter-spacing:2px; text-align:left; text-shadow:2px 2px 0 #000; }
+  #storyNext, #storyDots, #storyPanel .hint { flex:0 0 auto; }
   #storyNext { height:1.4em; font-size:min(5vw,20px); color:#ffe066;
     text-shadow:2px 2px 0 #000; animation:blink .8s steps(1) infinite; }
   #storyDots { font-size:14px; letter-spacing:6px; color:#8fa3c8; margin:4px 0 12px; }
@@ -122,7 +136,10 @@
   #mapCanvas { display:block; width:100%; height:auto; cursor:pointer;
     image-rendering:pixelated; background:#10173d;
     border:4px solid #eaf6ff; box-shadow:inset 0 0 0 3px #2b6cb0; }
+  /* ステージ説明の枠も、名前・説明の長さで大きさが変わらないよう
+     高さを固定する（スマホでは名前・説明とも2行になる分を見込む） */
   #stageInfo { margin-top:12px; padding:10px 14px; text-align:left;
+    font-size:16px; height:6.4em; overflow-y:auto; touch-action:pan-y;
     background:rgba(10,25,80,.65); border:3px solid rgba(234,246,255,.45);
     clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),
       calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px); }
@@ -148,6 +165,7 @@
   #bgmHint { font-size:13px; color:#bfe3ff; letter-spacing:1px;
     text-shadow:1px 1px 0 #000; white-space:nowrap; }
   @media (max-width:600px) {
+    #stageInfo { height:9em; }
     #bgmControls { right:8px; bottom:8px; gap:7px; padding:6px 9px; }
     #bgmToggle { font-size:14px; }
     #bgmVolume { width:64px; }
@@ -158,7 +176,6 @@
     #mapPanel h1 { font-size:min(6vw,26px); }
     #mapPanel .mapLabel { margin-bottom:8px; }
     #storyPanel { padding:20px 20px 14px; }
-    #storyText { min-height:5em; }
   }
 </style>
 <script>
@@ -503,6 +520,7 @@
     storyKind = "intro";
     storyPages = STORY;
     storyPage = 0;
+    storyTitle.className = "";
     storyTitle.innerHTML = '<span class="fuun">風雲！</span>' +
       '<span class="jou">氷室城</span>';
     renderStory();
@@ -520,6 +538,7 @@
     storyKind = "stage";
     storyPages = stage.story;
     storyPage = 0;
+    storyTitle.className = "stageTitle";
     storyTitle.textContent = "STAGE " + (selected + 1) + "　" +
       stage.name + (stage.kari || "");
     renderStory();

@@ -111,14 +111,18 @@
       #8ef0ff 13% 48%, #2b6cb0 100%);
     border:3px solid #eaf6ff;
     box-shadow:4px 4px 0 rgba(0,0,0,.5); }
+  /* 球ボタンは文字なしで、球と同じ緑色だけ付けた丸ボタン */
   .tbtn { position:absolute; pointer-events:auto; width:15cqw; height:15cqw;
     max-width:96px; max-height:96px; border-radius:50%;
-    background:rgba(0,10,60,.5); border:3px solid rgba(234,246,255,.85);
-    box-shadow:5px 5px 0 rgba(0,0,0,.45);
-    color:#fff; font-family:inherit; font-size:clamp(20px,3.4cqw,30px);
-    display:flex; align-items:center; justify-content:center;
-    text-shadow:2px 2px 0 #000; }
-  .tbtn.on { background:rgba(255,184,77,.68); }
+    background:radial-gradient(circle at 35% 30%, #d8ffd0 0 12%,
+      #7ee787 13% 48%, #2f9e44 100%);
+    border:3px solid rgba(234,246,255,.9);
+    box-shadow:5px 5px 0 rgba(0,0,0,.45),
+      inset 0 -6px 0 rgba(0,0,0,.18); }
+  .tbtn.on { background:radial-gradient(circle at 35% 30%, #ffffff 0 12%,
+      #b6ffc0 13% 48%, #57c84d 100%);
+    box-shadow:2px 2px 0 rgba(0,0,0,.45),
+      inset 0 4px 0 rgba(0,0,0,.18); }
   #btnShoot { right:4cqw; bottom:5cqw; }
 
   /* スマホ縦画面：ゲーム画面を上部へ寄せ、操作パネルは
@@ -139,7 +143,7 @@
       transform:translateY(-50%); }
     body.touch-device #btnShoot { right:8vw; top:50%; bottom:auto;
       width:min(26vw,112px); height:min(26vw,112px);
-      max-width:none; max-height:none; font-size:30px;
+      max-width:none; max-height:none;
       transform:translateY(-50%); }
     /* BGM操作もタイトル画面に重ねず、ゲーム画面の下へ出す */
     body.touch-device #bgmControls { top:calc(100% + 12px); right:12px; }
@@ -206,7 +210,8 @@
         <span class="leverMark markRight">▶</span>
         <div id="leverKnob"></div>
       </div>
-      <button class="tbtn" id="btnShoot" type="button">球</button>
+      <button class="tbtn" id="btnShoot" type="button"
+        aria-label="球を飛ばす"></button>
     </div>
 
     <div id="titleScreen" class="overlay">
@@ -222,7 +227,7 @@
         <div class="controls touchOnly">
           移動：仮想レバーの左右<br>
           ジャンプ：仮想レバーを上へ<br>
-          球を飛ばす：「球」ボタン
+          球を飛ばす：右の緑の丸ボタン
         </div>
         <br>
         <button class="btn" id="startBtn" type="button">たたかう！</button>
@@ -606,30 +611,36 @@
     keys[e.key.toLowerCase()] = false;
   });
 
-  /* 球ボタンは指ごとに追跡する。レバーを操作する指と
-     同時に押しても、互いの入力を消さない。 */
-  var shootPointerId = null;
+  /* 球ボタンと仮想レバーは指ごとに追跡する。
+     iPhone Safariでは、指が要素の外へ出てから離れた時に
+     pointerupが要素へ届かず、玉が倒れたまま固定されることがある。
+     そのため移動・離す・キャンセルはwindowでも受け取り、
+     要素外で離しても必ず入力を戻す。古い指の記録が残っていても
+     新しいタッチで操作し直せるよう、指は複数保持して
+     最後に触れた指を優先し、離れたら残りの指へ戻す。 */
+  var shootPointers = {};   // pointerId -> true
   var shootButton = document.getElementById("btnShoot");
   function setShoot(v) {
+    var wasShoot = touch.shoot;
     touch.shoot = v;
     shootButton.classList.toggle("on", v);
-    if (v) shootQueued = true;
+    if (v && !wasShoot) shootQueued = true;
+  }
+  function refreshShoot() {
+    setShoot(Object.keys(shootPointers).length > 0);
   }
   shootButton.addEventListener("pointerdown", function (e) {
     e.preventDefault();
-    if (shootPointerId !== null) return;
-    shootPointerId = e.pointerId;
+    shootPointers[e.pointerId] = true;
     try { shootButton.setPointerCapture(e.pointerId); } catch (err) {}
-    setShoot(true);
+    refreshShoot();
   });
   function endShoot(e) {
-    if (e.pointerId !== shootPointerId) return;
-    e.preventDefault();
-    shootPointerId = null;
-    setShoot(false);
+    if (!shootPointers[e.pointerId]) return;
+    if (e.cancelable) e.preventDefault();
+    delete shootPointers[e.pointerId];
+    refreshShoot();
   }
-  shootButton.addEventListener("pointerup", endShoot);
-  shootButton.addEventListener("pointercancel", endShoot);
   shootButton.addEventListener("contextmenu", function (e) {
     e.preventDefault();
   });
@@ -639,7 +650,18 @@
      ままならジャンプの高さ調整にも使う。 */
   var lever = document.getElementById("lever");
   var leverKnob = document.getElementById("leverKnob");
-  var leverPointerId = null;
+  var leverPointers = {};   // pointerId -> {x, y, order}
+  var leverPointerOrder = 0;
+  function activeLeverPointer() {
+    var best = null;
+    for (var id in leverPointers) {
+      var rec = leverPointers[id];
+      if (!best || rec.order > best.order) {
+        best = { id: id, x: rec.x, y: rec.y, order: rec.order };
+      }
+    }
+    return best;
+  }
   function setLeverDirection(nx, ny, knobX, knobY) {
     var wasJump = touch.jump;
     touch.left = nx < -0.32;
@@ -652,52 +674,86 @@
     leverKnob.style.transform = "translate(-50%,-50%) translate(" +
       knobX + "px," + knobY + "px)";
   }
-  function updateLever(e) {
+  function updateLeverAt(clientX, clientY) {
     var rect = lever.getBoundingClientRect();
     var radius = rect.width / 2;
     if (!radius) return;
-    var nx = (e.clientX - (rect.left + radius)) / radius;
-    var ny = (e.clientY - (rect.top + rect.height / 2)) /
+    var nx = (clientX - (rect.left + radius)) / radius;
+    var ny = (clientY - (rect.top + rect.height / 2)) /
       (rect.height / 2);
     var len = Math.sqrt(nx * nx + ny * ny);
     if (len > 1) { nx /= len; ny /= len; }
     setLeverDirection(nx, ny, nx * radius * 0.48,
       ny * (rect.height / 2) * 0.48);
   }
+  function refreshLever() {
+    var active = activeLeverPointer();
+    lever.classList.toggle("on", !!active);
+    if (active) updateLeverAt(active.x, active.y);
+    else setLeverDirection(0, 0, 0, 0);
+  }
   lever.addEventListener("pointerdown", function (e) {
     e.preventDefault();
-    if (leverPointerId !== null) return;
-    leverPointerId = e.pointerId;
+    leverPointers[e.pointerId] = {
+      x: e.clientX, y: e.clientY, order: ++leverPointerOrder
+    };
     try { lever.setPointerCapture(e.pointerId); } catch (err) {}
-    lever.classList.add("on");
-    updateLever(e);
+    refreshLever();
   });
-  lever.addEventListener("pointermove", function (e) {
-    if (e.pointerId !== leverPointerId) return;
-    e.preventDefault();
-    updateLever(e);
-  });
-  function endLever(e) {
-    if (e.pointerId !== leverPointerId) return;
-    e.preventDefault();
-    leverPointerId = null;
-    lever.classList.remove("on");
-    setLeverDirection(0, 0, 0, 0);
+  function moveLever(e) {
+    var rec = leverPointers[e.pointerId];
+    if (!rec) return;
+    if (e.cancelable) e.preventDefault();
+    rec.x = e.clientX;
+    rec.y = e.clientY;
+    /* 優先中の指だけ玉を動かす。後から触れた指が優先中なら、
+       先の指を動かしても玉は奪わない。 */
+    var active = activeLeverPointer();
+    if (active && String(e.pointerId) === active.id) refreshLever();
   }
-  lever.addEventListener("pointerup", endLever);
-  lever.addEventListener("pointercancel", endLever);
+  function endLever(e) {
+    if (!leverPointers[e.pointerId]) return;
+    if (e.cancelable) e.preventDefault();
+    delete leverPointers[e.pointerId];
+    refreshLever();
+  }
   lever.addEventListener("contextmenu", function (e) {
     e.preventDefault();
   });
 
+  /* 要素の外で指を離したり、システムにタッチを中断されたりしても
+     取りこぼさないよう、window側でも全経路を受ける。 */
+  window.addEventListener("pointermove", moveLever, { passive: false });
+  window.addEventListener("pointerup", function (e) {
+    endLever(e);
+    endShoot(e);
+  }, { passive: false });
+  window.addEventListener("pointercancel", function (e) {
+    endLever(e);
+    endShoot(e);
+  }, { passive: false });
+  lever.addEventListener("lostpointercapture", endLever);
+  shootButton.addEventListener("lostpointercapture", endShoot);
+
   function resetTouchControls() {
-    leverPointerId = null;
-    shootPointerId = null;
-    lever.classList.remove("on");
-    setLeverDirection(0, 0, 0, 0);
-    setShoot(false);
+    leverPointers = {};
+    shootPointers = {};
+    refreshLever();
+    refreshShoot();
   }
   window.addEventListener("blur", resetTouchControls);
+  window.addEventListener("pagehide", resetTouchControls);
+  window.addEventListener("orientationchange", resetTouchControls);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) resetTouchControls();
+  });
+  /* pointer系を取りこぼした場合の最後の保険。
+     全ての指が離れたら必ず戻し、タッチ中断でも戻す。 */
+  window.addEventListener("touchend", function (e) {
+    if (!e.touches || e.touches.length === 0) resetTouchControls();
+  }, { passive: true });
+  window.addEventListener("touchcancel", resetTouchControls,
+    { passive: true });
 
   var padPrev = null;
   var padSeenId = null;
