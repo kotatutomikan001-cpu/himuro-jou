@@ -15,7 +15,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; }
+  * { margin:0; padding:0; box-sizing:border-box;
+    touch-action:none; -webkit-touch-callout:none; }
+  /* スマホでピンチ／ダブルタップズームしたまま画面が固定されるのを防ぐ。
+     音量スライダーとマップパネルのスクロールだけは通常操作を残す */
+  html, body { overscroll-behavior:none;
+    -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  #bgmVolume { touch-action:pan-x; }
+  #mapPanel { touch-action:pan-y; }
   html,body { width:100%; height:100%; overflow:hidden; background:#050914;
     font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
     -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
@@ -337,6 +344,31 @@
   #titleScreen .backLink { position:absolute; top:12px; left:12px; margin-top:0;
     z-index:2; }
 </style>
+<script>
+/* スマホのピンチ／ダブルタップズームで画面が拡大固定されるのを防ぐ。
+   iPhone Safariはviewportのuser-scalable=noを無視してピンチズームできるため、
+   ジェスチャー自体を止める（同時押し操作の指2本がピンチと誤認される対策） */
+(function () {
+  function stop(e) { if (e.cancelable) e.preventDefault(); }
+  ["gesturestart", "gesturechange", "gestureend"].forEach(function (t) {
+    document.addEventListener(t, stop, { passive: false });
+  });
+  document.addEventListener("touchmove", function (e) {
+    if (e.touches.length > 1) { stop(e); return; }
+    var t = e.target;
+    if (t && t.closest && t.closest("#bgmControls, #mapPanel")) return;
+    stop(e);
+  }, { passive: false });
+  document.addEventListener("dblclick", stop, { passive: false });
+  function resetScroll() {
+    if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+  }
+  window.addEventListener("resize", resetScroll);
+  window.addEventListener("orientationchange", function () {
+    setTimeout(resetScroll, 50);
+  });
+})();
+</script>
 </head>
 <body>
 <div id="game"><canvas id="cv"></canvas></div>
