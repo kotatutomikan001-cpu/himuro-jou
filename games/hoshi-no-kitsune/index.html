@@ -311,6 +311,17 @@
     #commName { font-size:15px; }
     #commText { font-size:20px; }
   }
+  /* スマホ横画面：画面の高さが低いので、通信枠を小さくして
+     プレイ画面を大きく塞がないようにする（読める大きさは保つ）。
+     横画面は幅が600pxを超えるため、上のmax-width指定では
+     小さくならなかった */
+  @media (orientation:landscape) and (max-height:560px) {
+    #comm { left:10px; bottom:10px; width:min(480px, calc(100vw - 128px));
+      min-height:0; gap:10px; padding:8px 12px 8px 8px; border-width:4px; }
+    #commIcon { width:48px; height:48px; flex-basis:48px; }
+    #commName { font-size:14px; margin-bottom:2px; }
+    #commText { font-size:16px; line-height:1.45; }
+  }
 
 
   /* ===== BGMの操作（タイトル／ゲームオーバー画面の右下） ===== */

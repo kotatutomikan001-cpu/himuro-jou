@@ -177,6 +177,36 @@
     #mapPanel .mapLabel { margin-bottom:8px; }
     #storyPanel { padding:20px 20px 14px; }
   }
+  /* スマホ横画面：縦積みだとマップの下が画面外へ切れてしまうので、
+     左にマップ全体、右にタイトル・ステージ説明・案内を並べる。
+     マップの大きさは画面の高さから決めて、スクロールなしで
+     ステージ地点まで全部見えてタップできるようにする */
+  @media (orientation:landscape) and (max-height:560px) {
+    #mapView { padding:8px; }
+    #mapPanel { width:min(98vw, 860px); max-height:96dvh; overflow:hidden;
+      padding:10px 14px; display:grid; column-gap:16px; row-gap:6px;
+      grid-template-columns:minmax(0, auto) minmax(150px, 1fr);
+      grid-template-rows:auto auto auto auto auto;
+      grid-template-areas:
+        "canvas title"
+        "canvas label"
+        "canvas info"
+        "canvas hint"
+        "canvas copyright";
+      align-content:center; }
+    #mapCanvas { grid-area:canvas; align-self:center; justify-self:center;
+      width:min(58vw, calc((100dvh - 56px) * 4 / 3)); }
+    #mapPanel h1 { grid-area:title; font-size:24px; margin-bottom:0; }
+    #mapPanel .mapLabel { grid-area:label; font-size:15px;
+      letter-spacing:4px; margin-bottom:0; }
+    #stageInfo { grid-area:info; margin-top:0; height:7em;
+      padding:8px 12px; }
+    #stageName { font-size:20px; }
+    #stageDesc { font-size:14px; }
+    #mapPanel .hint { grid-area:hint; margin-top:0; font-size:13px; }
+    #mapPanel .copyright { grid-area:copyright; margin-top:0;
+      font-size:12px; letter-spacing:1px; }
+  }
 </style>
 <script>
 /* スマホのピンチ／ダブルタップズームで画面が拡大固定されるのを防ぐ。
