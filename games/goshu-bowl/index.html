@@ -56,6 +56,7 @@
     font-size:2.5cqw;min-width:11cqw;padding:1.6cqw 1cqw;text-shadow:1px 1px 0 #000}
   .tbtn:active{background:rgba(255,184,77,.85);color:#201400}
   #btnShot{background:rgba(47,158,68,.88);min-width:17cqw}
+  #btnJump{background:rgba(255,150,40,.9);min-width:15cqw}
   @media (orientation:portrait){
     #stage{width:100vw}
     #bgmControls{top:calc(100% + 10px);right:10px}
@@ -76,13 +77,13 @@
       <button class="tbtn" id="btnRight" type="button">▶</button>
       <button class="tbtn" id="btnSpin" type="button">回転</button>
     </div>
-    <div class="tgroup"><button class="tbtn" id="btnShot" type="button">打つ</button></div>
+    <div class="tgroup"><button class="tbtn" id="btnJump" type="button">ジャンプ</button><button class="tbtn" id="btnShot" type="button">打つ</button></div>
   </div>
   <div class="overlay" id="titleView"><div class="panel">
     <div class="smallTitle">風雲！氷室城　STAGE 3</div>
     <h1>ごしゅボウル</h1>
     <div class="desc">まるまったごしゅを転がして、<br>庭園コースのカップを目指せ！<br>
-      全3ホール・合計16打以内でクリア！</div>
+      全3ホール・合計20打以内でクリア！<br>転がる途中でジャンプ！敵を倒すと1打減る！</div>
     <div class="controls" id="controlsText"></div>
     <div class="blink" id="titleHint">PRESS START</div>
   </div></div>
@@ -109,8 +110,8 @@
   catch(e){isTouch=("ontouchstart" in window)||navigator.maxTouchPoints>0;}
   document.body.className=isTouch?"touch-device":"pc-device";
   document.getElementById("controlsText").innerHTML=isTouch
-    ?"◀▶：方向　回転：スピン切替<br>打つ：1回目でゲージ開始、2回目で打つ<br>画面ドラッグでも方向を決められます"
-    :"←→：方向　↑↓：スピン切替<br>Space／Enter：ゲージ開始→打つ<br>マウス：方向はカーソル、クリックでゲージ／打つ<br>パッド：スティック方向・十字キー回転・Aで打つ";
+    ?"◀▶：方向　回転：スピン切替<br>打つ：1回目でゲージ開始、2回目で打つ<br>転がっている間にジャンプボタンで跳べます"
+    :"←→：方向　↑↓：スピン切替<br>Space／Enter：ゲージ開始→打つ<br>転がっている間にSpace／Zでジャンプ<br>パッド：スティック方向・十字キー回転・Aで打つ／Bでジャンプ";
   document.getElementById("titleHint").textContent=isTouch?"タップでスタート":"PRESS START";
 
   /* ピンチズーム対策（既存画面と同じ） */
@@ -123,51 +124,63 @@
   document.addEventListener("dblclick",function(e){e.preventDefault();});
 
   /* ===== コース定義 =====
+     広いコースをカメラが追う。height は高さ（0=低地 1=台地 2=高台）。
      . 芝  G グリーン  S 砂地  W 水  # 石壁  T 松（跳ね返る）
      > < ^ v 坂（その方向へ転がる）  E ミニうつろ像（跳ね返る） */
+  function makeCourse(w,h,fn){
+    var grid=[],height=[],y,x,row,hrow;
+    for(y=0;y<h;y++){row=[];hrow=[];
+      for(x=0;x<w;x++){row.push(x===0||y===0||x===w-1||y===h-1?"#":".");hrow.push(0);}
+      grid.push(row);height.push(hrow);}
+    function rect(x0,y0,x1,y1,ch,ht){for(var yy=y0;yy<=y1;yy++)for(var xx=x0;xx<=x1;xx++){
+      if(ch)grid[yy][xx]=ch; if(ht!==undefined)height[yy][xx]=ht;}}
+    fn(rect,grid,height);
+    return {grid:grid.map(function(r){return r.join("");}),height:height};
+  }
   var HOLES=[
-    {name:"HOLE 1　庭園の入口",par:3,start:[2.5,5.5],cup:[16.5,5.5],
-     grid:[
-      "##################",
-      "#......SS........#",
-      "#......SS...TT...#",
-      "#...........TT...#",
-      "#....>>>>........#",
-      "#....>>>>...GGG..#",
-      "#....>>>>...GGG..#",
-      "#...........GGG..#",
-      "#..TT............#",
-      "#..TT....SS......#",
-      "##################"]},
-    {name:"HOLE 2　池わたり",par:4,start:[2.5,8.5],cup:[16.5,2.5],
-     grid:[
-      "##################",
-      "#..........GGG...#",
-      "#....WW....GGG...#",
-      "#....WWWW..GGG...#",
-      "#.....WWWW.......#",
-      "#..T...WW...##...#",
-      "#..T........##.E.#",
-      "#.....SSSS.......#",
-      "#.....SSSS...TT..#",
-      "#............TT..#",
-      "##################"]},
-    {name:"HOLE 3　城のふもと",par:4,start:[2.5,5.5],cup:[16.5,5.5],
-     grid:[
-      "##################",
-      "#....##....<<<<..#",
-      "#....##....<<<<..#",
-      "#....##..E.......#",
-      "#........WW......#",
-      "#..SS....WW..GGG.#",
-      "#..SS....WW..GGG.#",
-      "#........WW..GGG.#",
-      "#....##..........#",
-      "#....##...TT.....#",
-      "##################"]}
+    Object.assign({name:"HOLE 1　庭園の台地",par:4,start:[2.5,10.5],cup:[30.5,10.5],
+     enemies:[{x:10.5,y:7.5,dx:0,dy:2.2},{x:23.5,y:13.5,dx:2.4,dy:0},{x:27.5,y:6.5,dx:0,dy:2}]},
+     makeCourse(34,20,function(rect){
+       rect(13,5,20,15,null,1);              /* 中央の台地 */
+       rect(11,8,12,12,">",0);               /* 台地への坂 */
+       rect(21,8,22,12,"v",0);
+       rect(28,8,32,12,"G",0);
+       rect(5,3,8,5,"S");rect(24,15,27,17,"S");
+       rect(6,15,9,17,"W");rect(23,2,26,4,"W");
+       rect(8,8,8,8,"T");rect(17,7,17,7,"T");rect(17,14,17,14,"E");
+       rect(25,10,25,10,"T");rect(5,12,5,12,"T");
+     })),
+    Object.assign({name:"HOLE 2　池と高台",par:5,start:[2.5,18.5],cup:[34.5,3.5],
+     enemies:[{x:12.5,y:14.5,dx:2.6,dy:0},{x:21.5,y:9.5,dx:0,dy:2.6},
+              {x:28.5,y:14.5,dx:2.2,dy:-1.4},{x:31.5,y:7.5,dx:0,dy:2}]},
+     makeCourse(38,22,function(rect){
+       rect(15,3,23,12,null,1);              /* 台地 */
+       rect(29,1,36,7,null,2);               /* カップのある高台 */
+       rect(13,7,14,10,">",0);rect(24,5,28,6,">",1);
+       rect(32,1,36,6,"G",2);
+       rect(17,1,19,20,"W");                 /* 川 */
+       rect(17,9,19,11,">",1);               /* 橋（台地の高さ） */
+       rect(6,5,9,7,"S");rect(25,15,29,17,"S");rect(8,12,8,12,"T");
+       rect(11,4,11,4,"E");rect(26,11,26,11,"T");rect(33,12,33,12,"T");
+       rect(5,15,7,16,"W");
+     })),
+    Object.assign({name:"HOLE 3　城のふもと大回廊",par:5,start:[2.5,11.5],cup:[36.5,11.5],
+     enemies:[{x:11.5,y:6.5,dx:2.8,dy:0},{x:19.5,y:15.5,dx:0,dy:2.4},
+              {x:26.5,y:6.5,dx:-2.4,dy:1.6},{x:32.5,y:15.5,dx:0,dy:-2.4}]},
+     makeCourse(40,22,function(rect){
+       rect(14,4,25,17,null,1);
+       rect(33,7,38,15,null,2);
+       rect(12,9,13,13,">",0);rect(26,9,32,13,">",1);
+       rect(34,8,38,14,"G",2);
+       rect(18,1,20,8,"W");rect(18,14,20,20,"W"); /* 堀（中央が通路） */
+       rect(6,4,9,6,"S");rect(27,16,30,18,"S");rect(28,3,31,5,"W");
+       rect(9,15,9,15,"T");rect(22,7,22,7,"T");rect(22,15,22,15,"E");
+       rect(30,11,30,11,"T");rect(7,9,7,9,"E");
+       rect(15,10,15,10,"#");rect(24,12,24,12,"#");
+     }))
   ];
   var TOTAL_PAR=HOLES.reduce(function(a,h){return a+h.par;},0);
-  var CLEAR_TOTAL=16;               /* 合計16打以内でクリア */
+  var CLEAR_TOTAL=20;               /* 合計20打以内でクリア（敵ボーナスで減らせる） */
   var SPINS=[
     {id:"none",label:"なし"},
     {id:"top",label:"トップスピン"},
@@ -179,7 +192,8 @@
   var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
   var state="title";   /* title|aim|gauge|roll|holeclear|clear|over */
   var holeIdx=0,strokes=[],holeStrokes=0;
-  var ball={x:0,y:0,vx:0,vy:0,r:0.28,spin:"none",spinPower:0,angle:0};
+  var ball={x:0,y:0,z:0,vz:0,vx:0,vy:0,r:0.28,spin:"none",spinPower:0,angle:0};
+  var enemies=[],defeated=0,camera={x:0,y:0};
   var aimAngle=0,spinIdx=0,power=0,powerDir=1,shotStart={x:0,y:0};
   var message="",messageUntil=0,stateAt=0,rollTime=0,advanceTimer=null;
   var keys={},padPrev=[];
@@ -189,6 +203,11 @@
     var g=hole().grid,ty=Math.floor(y),tx=Math.floor(x);
     if(ty<0||ty>=g.length||tx<0||tx>=g[0].length)return "#";
     return g[ty].charAt(tx);
+  }
+  function groundAt(x,y){
+    var h=hole(),tx=Math.floor(x),ty=Math.floor(y);
+    if(ty<0||ty>=h.height.length||tx<0||tx>=h.height[0].length)return 0;
+    return h.height[ty][tx]*0.62;
   }
   function obstacles(){
     var g=hole().grid,out=[];
@@ -218,6 +237,8 @@
   function sndWater(){beep(600,0.25,0,0.08,"sine");beep(300,0.3,0.12,0.08,"sine");}
   function sndCup(){[523,659,784,1046].forEach(function(f,i){beep(f,0.18,i*0.11,0.09);});}
   function sndSelect(){beep(880,0.07,0,0.06);}
+  function sndJump(){beep(520,0.14,0,0.08,"sine");beep(880,0.16,0.07,0.07,"sine");}
+  function sndDefeat(){beep(980,0.12,0,0.1,"triangle");beep(1320,0.18,0.09,0.1,"triangle");beep(1760,0.22,0.18,0.09,"triangle");}
 
   /* ===== BGM（大元の title_bgm.mp3 を流用。ON/OFF・音量は全画面共有） ===== */
   var bgm=new Audio("../../title_bgm.mp3");bgm.loop=true;bgm.preload="auto";
@@ -263,13 +284,17 @@
 
   function startGame(){
     if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
-    holeIdx=0;strokes=[];titleView.classList.add("hidden");hideMsg();
+    holeIdx=0;strokes=[];defeated=0;titleView.classList.add("hidden");hideMsg();
     startHole();startBgm();
   }
   function startHole(){
     var h=hole();
     holeStrokes=0;spinIdx=0;
     ball.x=h.start[0];ball.y=h.start[1];ball.vx=0;ball.vy=0;ball.spin="none";
+    ball.z=groundAt(ball.x,ball.y);ball.vz=0;
+    enemies=h.enemies.map(function(e){return {x:e.x,y:e.y,homeX:e.x,homeY:e.y,
+      dx:e.dx,dy:e.dy,phase:Math.random()*6.28,alive:true,r:0.46};});
+    camera.x=ball.x;camera.y=ball.y;
     aimAngle=Math.atan2(h.cup[1]-ball.y,h.cup[0]-ball.x);
     state="aim";stateAt=performance.now();hideMsg();
     setMessage(h.name+"　PAR "+h.par,2.4);
@@ -290,12 +315,19 @@
     ball.vy=Math.sin(aimAngle)*speed;
     ball.spin=SPINS[spinIdx].id;
     ball.spinPower=power/100;
+    ball.z=groundAt(ball.x,ball.y);ball.vz=0;
     state="roll";rollTime=0;sndShot();
+  }
+  function jump(){
+    if(state!=="roll")return false;
+    if(ball.z>groundAt(ball.x,ball.y)+0.03)return false; /* 空中では跳べない */
+    ball.vz=5.7;sndJump();return true;
   }
   function confirmAction(){
     if(state==="title"){startGame();return;}
     if(state==="aim")beginGauge();
     else if(state==="gauge")shoot();
+    else if(state==="roll")jump();
     else if(state==="over")startGame();
   }
 
@@ -306,7 +338,7 @@
       if(total<=CLEAR_TOTAL){
         state="clear";stateAt=performance.now();touchUI.classList.remove("on");
         showMsg("ごしゅボウル","クリア！",
-          "合計 "+total+" 打（PAR "+TOTAL_PAR+"）<br>庭園コースを制覇した！",false,"");
+          "合計 "+total+" 打（PAR "+TOTAL_PAR+"）<br>敵を "+defeated+" 体倒して庭園コースを制覇した！",false,"");
         advanceTimer=setTimeout(function(){
           window.location.href="../../?map&from=2&cleared="+Math.max(clearedBefore,3);
         },3600);
@@ -340,39 +372,86 @@
     sndWater();holeStrokes++;   /* ペナルティ+1打 */
     setMessage("池ポチャ！ +1打で打ち直し",2.4);
     ball.x=shotStart.x;ball.y=shotStart.y;ball.vx=0;ball.vy=0;
+    ball.z=groundAt(ball.x,ball.y);ball.vz=0;
     afterStop();
   }
 
-  /* ===== 物理 ===== */
+  /* ===== 物理（高低差・ジャンプ・敵） ===== */
   function frictionOf(t){
-    if(t==="S")return 6.0;      /* 砂地は止まりやすい */
-    if(t==="G")return 1.35;     /* グリーン */
-    return 2.2;                 /* 芝 */
+    if(t==="S")return 6.0;
+    if(t==="G")return 1.35;
+    return 2.2;
+  }
+  function defeatEnemy(e){
+    e.alive=false;defeated++;sndDefeat();
+    if(holeStrokes>0)holeStrokes--;       /* ボーナス：1打減る */
+    setMessage("敵を倒した！ ボーナスで1打減った！",2.4);
   }
   function stepBall(dt){
     var speed=Math.hypot(ball.vx,ball.vy);
-    if(speed<=0)return;
+    if(speed<=0&&ball.vz===0)return;
+    var ground=groundAt(ball.x,ball.y);
+    var airborne=ball.z>ground+0.03||ball.vz>0;
     var t=tileAt(ball.x,ball.y);
-    if(t==="W"){waterPenalty();return;}
-    /* 坂 */
-    var slope=1.7;
-    if(t===">")ball.vx+=slope*dt; else if(t==="<")ball.vx-=slope*dt;
-    else if(t==="v")ball.vy+=slope*dt; else if(t==="^")ball.vy-=slope*dt;
-    /* スピン */
-    var ux=ball.vx/speed,uy=ball.vy/speed;
-    if(ball.spin==="left"){ball.vx+=(-uy)*2.4*ball.spinPower*dt;ball.vy+=(ux)*2.4*ball.spinPower*dt;}
-    if(ball.spin==="right"){ball.vx+=(uy)*2.4*ball.spinPower*dt;ball.vy+=(-ux)*2.4*ball.spinPower*dt;}
-    ball.spinPower=Math.max(0,ball.spinPower-dt*0.35);
-    /* 摩擦（トップは伸び、バックは止まりやすい） */
-    var fr=frictionOf(t);
-    if(ball.spin==="top")fr*=0.55;
-    if(ball.spin==="back")fr*=1.9;
+    if(!airborne&&t==="W"){waterPenalty();return;}
+    if(!airborne){
+      var slope=1.7;
+      if(t===">")ball.vx+=slope*dt; else if(t==="<")ball.vx-=slope*dt;
+      else if(t==="v")ball.vy+=slope*dt; else if(t==="^")ball.vy-=slope*dt;
+    }
     speed=Math.hypot(ball.vx,ball.vy);
-    var ns=Math.max(0,speed-fr*dt);
-    if(speed>0){ball.vx*=ns/speed;ball.vy*=ns/speed;}
+    var ux=speed>0?ball.vx/speed:0,uy=speed>0?ball.vy/speed:0;
+    if(speed>0){
+      if(ball.spin==="left"){ball.vx+=(-uy)*2.4*ball.spinPower*dt;ball.vy+=(ux)*2.4*ball.spinPower*dt;}
+      if(ball.spin==="right"){ball.vx+=(uy)*2.4*ball.spinPower*dt;ball.vy+=(-ux)*2.4*ball.spinPower*dt;}
+    }
+    ball.spinPower=Math.max(0,ball.spinPower-dt*0.35);
+    if(!airborne){
+      var fr=frictionOf(t);
+      if(ball.spin==="top")fr*=0.55;
+      if(ball.spin==="back")fr*=1.9;
+      speed=Math.hypot(ball.vx,ball.vy);
+      var ns=Math.max(0,speed-fr*dt);
+      if(speed>0){ball.vx*=ns/speed;ball.vy*=ns/speed;}
+    }else{
+      ball.vx*=Math.max(0,1-0.12*dt);ball.vy*=Math.max(0,1-0.12*dt);
+    }
+    var prevX=ball.x,prevY=ball.y,prevGround=ground;
     ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
-    ball.angle+=ns*dt*2.2;
-    /* 石壁との衝突（円とタイル） */
+    ball.angle+=Math.hypot(ball.vx,ball.vy)*dt*2.2;
+    /* 高低差：段差は跳ぶか坂からでないと登れない。落ちる時は落下する */
+    var newGround=groundAt(ball.x,ball.y);
+    var nt=tileAt(ball.x,ball.y);
+    var slopeDir={">":[1,0],"<":[-1,0],"v":[0,1],"^":[0,-1]}[nt];
+    var climbing=slopeDir&&(ball.vx*slopeDir[0]+ball.vy*slopeDir[1])>0.2;
+    if(newGround>ball.z+0.34&&!climbing&&ball.vz<=0.4){
+      /* 段差にぶつかって跳ね返る */
+      ball.x=prevX;ball.y=prevY;
+      var sp2=Math.hypot(ball.vx,ball.vy);
+      if(sp2>0){var bx=ball.vx/sp2,by=ball.vy/sp2;
+        /* 段差の向きを概算して反射 */
+        if(Math.floor(prevX+bx*0.4)!==Math.floor(prevX))ball.vx*=-0.55;
+        if(Math.floor(prevY+by*0.4)!==Math.floor(prevY))ball.vy*=-0.55;
+        if(ball.vx===0&&ball.vy===0){ball.vx=-bx*sp2*0.4;ball.vy=-by*sp2*0.4;}
+      }
+      sndBounce();setMessage("段差だ！ ジャンプか坂から登ろう",1.6);
+      newGround=groundAt(ball.x,ball.y);
+    }
+    /* 重力と着地 */
+    if(ball.z>newGround||ball.vz!==0){
+      ball.vz-=10.5*dt;ball.z+=ball.vz*dt;
+      if(ball.z<=newGround){
+        ball.z=newGround;
+        if(ball.vz<-1.2){sndBounce();}
+        ball.vz=0;
+        if(tileAt(ball.x,ball.y)==="W"){waterPenalty();return;}
+      }
+    }else{
+      ball.z=newGround; /* 坂を登る・緩やかに下る */
+    }
+    airborne=ball.z>groundAt(ball.x,ball.y)+0.25;
+    /* 石壁（跳んでいれば越えられる高さまで） */
+    if(ball.z<1.35)
     for(var ty=Math.floor(ball.y-1);ty<=Math.floor(ball.y+1);ty++)
     for(var tx=Math.floor(ball.x-1);tx<=Math.floor(ball.x+1);tx++){
       if(tileAt(tx+0.5,ty+0.5)!=="#")continue;
@@ -388,8 +467,7 @@
           ball.vx*=0.72;ball.vy*=0.72;sndBounce();}
       }
     }
-    /* 松・ミニうつろ像（跳ね返る。倒す表現はしない） */
-    obstacles().forEach(function(o){
+    if(!airborne)obstacles().forEach(function(o){
       var dx=ball.x-o.x,dy=ball.y-o.y,rr=ball.r+o.r;
       var d2=dx*dx+dy*dy;
       if(d2<rr*rr&&d2>1e-6){
@@ -401,27 +479,57 @@
           if(o.type==="E")setMessage("ﾐﾆｳﾂﾛ「ﾎﾟﾖﾝ」",1.4);}
       }
     });
-    /* カップ判定 */
+    /* 敵キャラ：速くぶつかる／上から落ちると倒せて1打減る */
+    enemies.forEach(function(e){
+      if(!e.alive)return;
+      var dx=ball.x-e.x,dy=ball.y-e.y,rr=ball.r+e.r;
+      if(dx*dx+dy*dy<rr*rr){
+        var sp=Math.hypot(ball.vx,ball.vy);
+        var fromAbove=ball.vz<-0.5&&ball.z>groundAt(e.x,e.y)+0.25;
+        if(sp>1.6||fromAbove){
+          defeatEnemy(e);
+          ball.vx*=0.82;ball.vy*=0.82;
+          if(fromAbove)ball.vz=2.6; /* ぽよんと跳ねる */
+        }else if(!airborne){
+          var d=Math.max(0.001,Math.hypot(dx,dy));
+          ball.x=e.x+dx/d*rr;ball.y=e.y+dy/d*rr;
+          var dot=ball.vx*(dx/d)+ball.vy*(dy/d);
+          if(dot<0){ball.vx-=2*dot*(dx/d);ball.vy-=2*dot*(dy/d);
+            ball.vx*=0.7;ball.vy*=0.7;sndBounce();
+            setMessage("敵だ！ 勢いよくぶつけると倒せる",1.6);}
+        }
+      }
+    });
     var cup=hole().cup;
     var cd=Math.hypot(ball.x-cup[0],ball.y-cup[1]);
     speed=Math.hypot(ball.vx,ball.vy);
-    if(cd<0.34){
+    if(cd<0.34&&!airborne){
       if(speed<2.4){ball.x=cup[0];ball.y=cup[1];ball.vx=0;ball.vy=0;holeIn();return;}
-      /* 速すぎるとカップを跳び越える（少しだけ減速） */
       ball.vx*=0.985;ball.vy*=0.985;
     }
-    if(speed<0.09){
-      /* バックスピンで少し戻る */
-      if(ball.spin==="back"&&ball.spinPower>0.25&&rollTime>0.4){
+    if(speed<0.09&&ball.vz===0&&ball.z<=groundAt(ball.x,ball.y)+0.03){
+      if(ball.spin==="back"&&ball.spinPower>0.25&&rollTime>0.4&&speed>0){
         ball.vx=-ux*0.55;ball.vy=-uy*0.55;ball.spin="none";return;
       }
       ball.vx=0;ball.vy=0;afterStop();
     }
   }
+  function updateEnemies(dt,now){
+    enemies.forEach(function(e){
+      if(!e.alive)return;
+      var t=now/1000*0.55+e.phase;
+      e.x=e.homeX+Math.sin(t)*e.dx;
+      e.y=e.homeY+Math.cos(t)*e.dy;
+    });
+  }
 
   /* ===== 描画（アイソメトリック風） ===== */
-  var TW=46,TH=23,OX=480,OY=64;
-  function iso(x,y){return [OX+(x-y)*TW/2, OY+(x+y)*TH/2];}
+  var TW=46,TH=23;
+  function iso(x,y){
+    var dx=x-camera.x,dy=y-camera.y;
+    return [480+(dx-dy)*TW/2, 300+(dx+dy)*TH/2];
+  }
+  function isoZ(x,y,z){var p=iso(x,y);return [p[0],p[1]-z*30];}
   function diamond(cx,cy,color){
     ctx.fillStyle=color;ctx.beginPath();
     ctx.moveTo(cx,cy-TH/2);ctx.lineTo(cx+TW/2,cy);ctx.lineTo(cx,cy+TH/2);ctx.lineTo(cx-TW/2,cy);
@@ -476,6 +584,25 @@
     ctx.fillStyle="#3a3a5e";ctx.fillRect(sx-8*s,sy-4*s,16*s,14*s);                /* メイド服 */
     ctx.fillStyle="#fff";ctx.fillRect(sx-5*s,sy-2*s,10*s,10*s);                  /* エプロン */
   }
+  function drawEnemy(sx,sy,now){
+    /* 城の番カラス（ぶつけるとﾎﾟﾖﾝと弾けて消える） */
+    var flap=Math.sin(now/90)*5;
+    ctx.fillStyle="rgba(0,0,0,.3)";
+    ctx.beginPath();ctx.ellipse(sx,sy+16,15,5,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#34344e";ctx.strokeStyle="#14142a";ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(sx-16,sy-4-flap,13,6,-0.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.ellipse(sx+16,sy-4-flap,13,6,0.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.arc(sx,sy,15,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#55557a";ctx.beginPath();ctx.arc(sx,sy+4,9,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#ffb84d";
+    ctx.beginPath();ctx.moveTo(sx-4,sy-2);ctx.lineTo(sx+4,sy-2);ctx.lineTo(sx,sy+5);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#fff";
+    ctx.beginPath();ctx.arc(sx-6,sy-6,4,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(sx+6,sy-6,4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#c0392b";
+    ctx.beginPath();ctx.arc(sx-6,sy-6,2,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(sx+6,sy-6,2,0,Math.PI*2);ctx.fill();
+  }
   function draw(){
     ctx.fillStyle="#17351f";ctx.fillRect(0,0,960,540);
     /* 夜の庭園の背景 */
@@ -487,7 +614,19 @@
     for(var y=0;y<g.length;y++)for(var x=0;x<g[y].length;x++)cells.push([x,y]);
     cells.sort(function(a,b){return (a[0]+a[1])-(b[0]+b[1]);});
     cells.forEach(function(c){
-      var x=c[0],y=c[1],ch=g[y].charAt(x),p=iso(x+0.5,y+0.5);
+      var x=c[0],y=c[1],ch=g[y].charAt(x);
+      var ht=hole().height[y][x],lift=ht*19;
+      var p0=iso(x+0.5,y+0.5),p=[p0[0],p0[1]-lift];
+      if(p[0]<-70||p[0]>1030||p[1]<-90||p[1]>640)return; /* 画面外は描かない */
+      if(ht>0&&ch!=="#"){
+        /* 台地の側面（高低差が見えるように） */
+        ctx.fillStyle=ht>=2?"#7a5a34":"#8a6a3e";
+        ctx.beginPath();ctx.moveTo(p[0]-TW/2,p[1]);ctx.lineTo(p[0],p[1]+TH/2);
+        ctx.lineTo(p[0],p[1]+TH/2+lift);ctx.lineTo(p[0]-TW/2,p[1]+lift);ctx.closePath();ctx.fill();
+        ctx.fillStyle=ht>=2?"#93703f":"#a37c46";
+        ctx.beginPath();ctx.moveTo(p[0]+TW/2,p[1]);ctx.lineTo(p[0],p[1]+TH/2);
+        ctx.lineTo(p[0],p[1]+TH/2+lift);ctx.lineTo(p[0]+TW/2,p[1]+lift);ctx.closePath();ctx.fill();
+      }
       if(ch==="#"){
         diamond(p[0],p[1]-10,"#8a93a8");
         ctx.fillStyle="#5a6378";
@@ -518,8 +657,15 @@
         drawMiniUtsuro(p[0],p[1]-8,0.85);
       }
     });
+    /* 敵キャラ */
+    var nowMs=performance.now();
+    enemies.forEach(function(e){
+      if(!e.alive)return;
+      var ep=isoZ(e.x,e.y,groundAt(e.x,e.y));
+      if(ep[0]>-60&&ep[0]<1020&&ep[1]>-60&&ep[1]<620)drawEnemy(ep[0],ep[1]-16,nowMs);
+    });
     /* カップと旗、そばのミニうつろ */
-    var cup=hole().cup,cp=iso(cup[0],cup[1]);
+    var cup=hole().cup,cp=isoZ(cup[0],cup[1],groundAt(cup[0],cup[1]));
     ctx.fillStyle="#123d1e";ctx.beginPath();ctx.ellipse(cp[0],cp[1],11,6,0,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle="#fff";ctx.lineWidth=2;
     ctx.beginPath();ctx.ellipse(cp[0],cp[1],11,6,0,0,Math.PI*2);ctx.stroke();
@@ -529,16 +675,32 @@
     ctx.moveTo(cp[0],cp[1]-58);ctx.lineTo(cp[0]+30,cp[1]-49);ctx.lineTo(cp[0],cp[1]-40);
     ctx.closePath();ctx.fill();
     drawMiniUtsuro(cp[0]+44,cp[1]+8,1);
+    /* カップが画面外なら方向の矢印 */
+    if(cp[0]<30||cp[0]>930||cp[1]<90||cp[1]>500){
+      var ang=Math.atan2(cp[1]-300,cp[0]-480);
+      var ax=480+Math.cos(ang)*390,ay=300+Math.sin(ang)*205;
+      ctx.save();ctx.translate(ax,ay);ctx.rotate(ang);
+      ctx.fillStyle="#ff5a3c";ctx.strokeStyle="#fff";ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(-12,-11);ctx.lineTo(-12,11);ctx.closePath();
+      ctx.fill();ctx.stroke();ctx.restore();
+      ctx.fillStyle="#fff";ctx.font="15px DotGothic16,sans-serif";ctx.textAlign="center";
+      ctx.fillText("カップ",ax,ay+28);
+    }
     /* 狙い表示 */
     if(state==="aim"||state==="gauge"){
       for(var i=1;i<=7;i++){
         var d=i*0.55;
-        var p2=iso(ball.x+Math.cos(aimAngle)*d,ball.y+Math.sin(aimAngle)*d);
+        var px=ball.x+Math.cos(aimAngle)*d,py=ball.y+Math.sin(aimAngle)*d;
+        var p2=isoZ(px,py,groundAt(px,py));
         ctx.fillStyle=i%2?"#ffe066":"#fff";
         ctx.beginPath();ctx.arc(p2[0],p2[1]-8,4,0,Math.PI*2);ctx.fill();
       }
     }
-    var bp=iso(ball.x,ball.y);
+    /* ごしゅ（影は地面、本体は高さぶん上） */
+    var shadowP=isoZ(ball.x,ball.y,groundAt(ball.x,ball.y));
+    ctx.fillStyle="rgba(0,0,0,.35)";
+    ctx.beginPath();ctx.ellipse(shadowP[0],shadowP[1]+4,15,6,0,0,Math.PI*2);ctx.fill();
+    var bp=isoZ(ball.x,ball.y,ball.z);
     if(state!=="holeclear"&&state!=="clear")
       drawFrogBall(bp[0],bp[1]-14,17,state==="roll");
     /* HUD */
@@ -554,6 +716,27 @@
     ctx.strokeStyle="#eaf6ff";ctx.strokeRect(700,10,250,40);
     ctx.fillStyle="#ffe066";ctx.font="19px DotGothic16,sans-serif";ctx.textAlign="center";
     ctx.fillText("回転："+SPINS[spinIdx].label,825,31);
+    /* 敵ボーナス表示 */
+    ctx.fillStyle="#ffd968";ctx.font="17px DotGothic16,sans-serif";ctx.textAlign="left";
+    ctx.fillText("倒した敵 "+defeated+" 体（1体で1打減る）",22,92);
+    /* ミニマップ（コース全体） */
+    (function(){
+      var mw=150,mh=104,mx=796,my=58;
+      var gw=hole().grid[0].length,gh=hole().grid.length;
+      ctx.fillStyle="rgba(0,10,60,.82)";ctx.fillRect(mx,my,mw,mh);
+      ctx.strokeStyle="#eaf6ff";ctx.lineWidth=2;ctx.strokeRect(mx,my,mw,mh);
+      for(var yy=0;yy<gh;yy++)for(var xx=0;xx<gw;xx++){
+        var ch=hole().grid[yy].charAt(xx),ht=hole().height[yy][xx];
+        ctx.fillStyle=ch==="#"?"#5a6378":ch==="W"?"#3fa9f5":ch==="S"?"#e8d28a":
+          ht>=2?"#b7e39a":ht===1?"#79c96e":"#3f9e4d";
+        ctx.fillRect(mx+3+xx*(mw-6)/gw,my+3+yy*(mh-6)/gh,(mw-6)/gw+0.5,(mh-6)/gh+0.5);
+      }
+      function dot(x,y,color,r){ctx.fillStyle=color;ctx.beginPath();
+        ctx.arc(mx+3+x*(mw-6)/gw,my+3+y*(mh-6)/gh,r,0,Math.PI*2);ctx.fill();}
+      enemies.forEach(function(e){if(e.alive)dot(e.x,e.y,"#ff5a3c",3);});
+      dot(hole().cup[0],hole().cup[1],"#ffe066",4);
+      dot(ball.x,ball.y,"#fff",4);
+    })();
     /* パワーゲージ */
     if(state==="gauge"||state==="aim"){
       var gx=300,gw=360,gy=492;
@@ -588,6 +771,7 @@
     if(e.repeat)return;
     keys[e.code]=true;
     if(e.code==="Space"||e.code==="Enter")confirmAction();
+    if(e.code==="KeyZ"||e.code==="KeyJ")jump();
     if(e.code==="ArrowUp")cycleSpin(-1);
     if(e.code==="ArrowDown")cycleSpin(1);
     if(e.code==="KeyM")bgmToggle.click();
@@ -598,9 +782,9 @@
     return [(e.clientX-r.left)/r.width*960,(e.clientY-r.top)/r.height*540];
   }
   function aimAtScreen(sx,sy){
-    /* 画面座標→コース座標（iso逆変換） */
-    var a=(sx-OX)/(TW/2),b=(sy-OY)/(TH/2);
-    var x=(a+b)/2,y=(b-a)/2;
+    /* 画面座標→コース座標（カメラ中心基準のiso逆変換） */
+    var a=(sx-480)/(TW/2),b=(sy-300)/(TH/2);
+    var x=camera.x+(a+b)/2,y=camera.y+(b-a)/2;
     aimAngle=Math.atan2(y-ball.y,x-ball.x);
   }
   var dragging=false;
@@ -633,6 +817,8 @@
     e.preventDefault();e.stopPropagation();cycleSpin(1);});
   document.getElementById("btnShot").addEventListener("pointerdown",function(e){
     e.preventDefault();e.stopPropagation();confirmAction();});
+  document.getElementById("btnJump").addEventListener("pointerdown",function(e){
+    e.preventDefault();e.stopPropagation();jump();});
 
   /* ゲームパッド */
   function pollPad(){
@@ -654,6 +840,7 @@
     if(edge(12))cycleSpin(-1);
     if(edge(13))cycleSpin(1);
     if(edge(0)||edge(9))confirmAction();   /* A / START */
+    if(edge(1))jump();                     /* Bでジャンプ */
   }
 
   /* ===== メインループ ===== */
@@ -674,8 +861,16 @@
       rollTime+=dt;
       var steps=4;
       for(var i=0;i<steps&&state==="roll";i++)stepBall(dt/steps);
-      if(rollTime>25){ball.vx=0;ball.vy=0;afterStop();}
+      if(rollTime>25){ball.vx=0;ball.vy=0;ball.vz=0;afterStop();}
     }
+    updateEnemies(dt,now);
+    /* カメラはごしゅを追う（狙い中は少し先も見る） */
+    var lookX=ball.x,lookY=ball.y;
+    if(state==="aim"||state==="gauge"){
+      lookX+=Math.cos(aimAngle)*2.2;lookY+=Math.sin(aimAngle)*2.2;
+    }
+    camera.x+=(lookX-camera.x)*Math.min(1,dt*4.5);
+    camera.y+=(lookY-camera.y)*Math.min(1,dt*4.5);
     draw();
     requestAnimationFrame(loop);
   }
@@ -690,7 +885,11 @@
     setAim:function(a){aimAngle=a;},setPower:function(p){power=p;},
     setSpin:function(i){spinIdx=i;},stepBall:stepBall,
     tileAt:tileAt,HOLES:HOLES,SPINS:SPINS,
-    setBall:function(x,y,vx,vy){ball.x=x;ball.y=y;ball.vx=vx;ball.vy=vy;}
+    get enemies(){return enemies;},get defeated(){return defeated;},
+    get camera(){return camera;},jump:jump,groundAt:groundAt,
+    setBall:function(x,y,vx,vy,z,vz){ball.x=x;ball.y=y;ball.vx=vx;ball.vy=vy;
+      ball.z=(z===undefined?groundAt(x,y):z);ball.vz=vz||0;
+      if(state==="aim")state="roll";}
   };
 })();
 </script>
