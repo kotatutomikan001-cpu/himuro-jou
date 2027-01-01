@@ -14,22 +14,24 @@ himuro-jou/
 └── games/
     ├── hoshi-no-kitsune/
     │   ├── index.html          … 1作目『星のきつね（仮）』
-│   └── bgm.mp3             … ゲーム中BGM「Reflect」／まんぼう二等兵
-    └── taiseng-mini-utsuro/
-        ├── index.html          … 2作目『決戦！ミニうつろ』
-        ├── bgm.mp3             … ゲーム中BGM「反撃の一矢」／まんぼう二等兵
-        ├── boss.png            … ボス（ミニうつろ）
-        ├── player.png          … 自キャラ（ごしゅ、目の間に王冠、手足は短め・黄緑寄り）
-        ├── player_shoot.png    … ごしゅの撃つ差分（右手を前に出す、王冠・短い手足・黄緑寄り）
-        ├── player_backup.png   … 王冠なしの元のごしゅ（バックアップ）
-        ├── player_shoot_backup.png … 王冠なしの元の撃つ差分（バックアップ）
-        ├── player_crown_long_backup.png … 王冠あり・足長めのごしゅ（バックアップ）
-        ├── player_crown_short_backup.png … 王冠あり・足短めのごしゅ（バックアップ）
-        ├── player_shoot_crown_long_backup.png … 王冠あり・足長めの撃つ差分（バックアップ）
-        ├── player_shoot_crown_short_backup.png … 王冠あり・足短めの撃つ差分（バックアップ）
-        ├── player_shortfeet_backup.png … 足ちょこっと・手長めのごしゅ（バックアップ）
-        ├── player_shoot_shortfeet_backup.png … 足ちょこっと・手長めの撃つ差分（バックアップ）
-        └── ball.png            … 球（ゲーム内で縮小して使う）
+    │   └── bgm.mp3             … ゲーム中BGM「Reflect」／まんぼう二等兵
+    ├── taiseng-mini-utsuro/
+    │   ├── index.html          … 2作目『決戦！ミニうつろ』
+    │   ├── bgm.mp3             … ゲーム中BGM「反撃の一矢」／まんぼう二等兵
+    │   ├── boss.png            … ボス（ミニうつろ）
+    │   ├── player.png          … 自キャラ（ごしゅ、目の間に王冠、手足は短め・黄緑寄り）
+    │   ├── player_shoot.png    … ごしゅの撃つ差分（右手を前に出す、王冠・短い手足・黄緑寄り）
+    │   ├── player_backup.png   … 王冠なしの元のごしゅ（バックアップ）
+    │   ├── player_shoot_backup.png … 王冠なしの元の撃つ差分（バックアップ）
+    │   ├── player_crown_long_backup.png … 王冠あり・足長めのごしゅ（バックアップ）
+    │   ├── player_crown_short_backup.png … 王冠あり・足短めのごしゅ（バックアップ）
+    │   ├── player_shoot_crown_long_backup.png … 王冠あり・足長めの撃つ差分（バックアップ）
+    │   ├── player_shoot_crown_short_backup.png … 王冠あり・足短めの撃つ差分（バックアップ）
+    │   ├── player_shortfeet_backup.png … 足ちょこっと・手長めのごしゅ（バックアップ）
+    │   ├── player_shoot_shortfeet_backup.png … 足ちょこっと・手長めの撃つ差分（バックアップ）
+    │   └── ball.png            … 球（ゲーム内で縮小して使う）
+    └── goshu-bowl/
+        └── index.html          … 3作目『ごしゅボウル』（BGMは大元の title_bgm.mp3 を流用）
 ```
 
 - 直下の `index.html` がタイトル画面（`title.jpg`）を表示し、
@@ -121,6 +123,18 @@ himuro-jou/
   6秒周期でゆっくり往復します。上から着地できる一方通行足場で、
   下・横からはすり抜け、乗っている間は足場の上下移動に
   ごしゅも追従します。球と小さなミニうつろは足場をすり抜けます。
+- 3作目『ごしゅボウル』は、まるまったごしゅを転がして庭園コースの
+  カップを目指すアイソメトリック風ゴルフです。全3ホール
+  （PAR 3／4／4）、合計16打以内でクリア、超えるとゲームオーバーで
+  最初から再挑戦です。方向を決めて、回転（なし／トップスピン／
+  バックスピン／左カーブ／右カーブ）を選んで、パワーゲージで打つ
+  形で、芝・グリーン・砂地（止まりやすい）・池（+1打で打ち直し）・
+  坂・石壁と松とミニうつろ像の跳ね返りがあります。スマホは
+  ◀▶・回転・打つボタンとドラッグ、PCは矢印キー／Space／マウス、
+  ゲームパッドはスティック・十字キー・Aボタンで操作します。
+  BGMは新規ファイルを用意せず大元の `title_bgm.mp3` を流用し、
+  ON/OFF・音量は全画面共通です。効果音はWebAudioで生成しています。
+  クリア後は自動でマップへ戻り、4つ目の地点（まだ？？？）で止まります。
 - 各ゲームは `games/<ゲーム名>/index.html` に置きます。
   URLは `https://kotatutomikan001-cpu.github.io/himuro-jou/games/<ゲーム名>/` になります。
 - ゲーム側から大元へ戻るリンクは `../../` を指します。
