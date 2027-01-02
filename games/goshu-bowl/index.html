@@ -83,7 +83,7 @@
     <div class="smallTitle">風雲！氷室城　STAGE 3</div>
     <h1>ごしゅボウル</h1>
     <div class="desc">まるまったごしゅを転がして、<br>庭園コースのカップを目指せ！<br>
-      全3ホール・合計21打以内でクリア！<br>空に浮かぶ島から落ちたら+1打で打ち直し！<br>転がる途中でジャンプ！敵を倒すと1打減る！</div>
+      全3ホール・合計21打以内でクリア！<br>空に浮かぶ島から落ちたら+1打で打ち直し！<br>打つ代わりにジャンプボタンで高く飛べる！敵を倒すと1打減る！</div>
     <div class="controls" id="controlsText"></div>
     <div class="blink" id="titleHint">PRESS START</div>
   </div></div>
@@ -110,8 +110,8 @@
   catch(e){isTouch=("ontouchstart" in window)||navigator.maxTouchPoints>0;}
   document.body.className=isTouch?"touch-device":"pc-device";
   document.getElementById("controlsText").innerHTML=isTouch
-    ?"◀▶：方向　回転：スピン切替<br>打つ：1回目でゲージ開始、2回目で打つ<br>転がっている間にジャンプボタンで跳べます"
-    :"←→：方向　↑↓：スピン切替<br>Space／Enter：ゲージ開始→打つ<br>転がっている間にSpace／Zでジャンプ<br>パッド：スティック方向・十字キー回転・Aで打つ／Bでジャンプ";
+    ?"◀▶：方向　回転：スピン切替<br>打つ：1回目でゲージ開始、2回目で打つ<br>ジャンプ：1回目で高さゲージ開始、2回目で飛ぶ"
+    :"←→：方向　↑↓：スピン切替<br>Space／Enter：ゲージ開始→打つ<br>Z／J：ジャンプの高さゲージ開始→飛ぶ<br>パッド：スティック方向・十字キー回転・Aで打つ／Bでジャンプ";
   document.getElementById("titleHint").textContent=isTouch?"タップでスタート":"PRESS START";
 
   /* ピンチズーム対策（既存画面と同じ） */
@@ -220,11 +220,11 @@
   ];
 
   var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
-  var state="title";   /* title|aim|gauge|roll|holeclear|clear|over */
+  var state="title";   /* title|aim|gauge|jumpgauge|roll|holeclear|clear|over */
   var holeIdx=0,strokes=[],holeStrokes=0;
   var ball={x:0,y:0,z:0,vz:0,vx:0,vy:0,r:0.28,spin:"none",spinPower:0,angle:0};
   var enemies=[],defeated=0,camera={x:0,y:0};
-  var aimAngle=0,spinIdx=0,power=0,powerDir=1,shotStart={x:0,y:0};
+  var aimAngle=0,spinIdx=0,power=0,powerDir=1,shotStart={x:0,y:0},gaugeMode="shot";
   var message="",messageUntil=0,stateAt=0,rollTime=0,advanceTimer=null;
   var keys={},padPrev=[];
 
@@ -237,8 +237,8 @@
   function isVoid(x,y){return tileAt(x,y)===" ";}
   function groundAt(x,y){
     var h=hole(),tx=Math.floor(x),ty=Math.floor(y);
-    if(ty<0||ty>=h.height.length||tx<0||tx>=h.height[0].length)return -3;
-    if(h.grid[ty].charAt(tx)===" ")return -3;  /* 島の外は空中 */
+    if(ty<0||ty>=h.height.length||tx<0||tx>=h.height[0].length)return -12;
+    if(h.grid[ty].charAt(tx)===" ")return -12;  /* 島の外は空中（下まで落ちていく） */
     return h.height[ty][tx]*0.62;
   }
   function obstacles(){
@@ -292,7 +292,7 @@
   function stopBgm(){try{bgm.pause();}catch(e){}}
   bgmToggle.addEventListener("click",function(e){e.stopPropagation();
     bgmOn=!bgmOn;saveBgm();refreshBgmLabel();
-    if(bgmOn&&(state==="aim"||state==="gauge"||state==="roll"))startBgm();else stopBgm();});
+    if(bgmOn&&(state==="aim"||state==="gauge"||state==="jumpgauge"||state==="roll"))startBgm();else stopBgm();});
   bgmVolume.addEventListener("input",function(){
     bgmVol=bgmVolume.value/100;bgm.volume=bgmVol;saveBgm();});
   ["pointerdown","touchstart","click"].forEach(function(ev){
@@ -335,33 +335,44 @@
   }
   function totalStrokes(){return strokes.reduce(function(a,b){return a+b;},0)+holeStrokes;}
 
-  function beginGauge(){
+  function beginGauge(mode){
     if(state!=="aim")return;
-    state="gauge";power=0;powerDir=1;sndSelect();
+    gaugeMode=mode||"shot";
+    state=gaugeMode==="jump"?"jumpgauge":"gauge";power=0;powerDir=1;sndSelect();
   }
   function shoot(){
-    if(state!=="gauge")return;
+    if(state!=="gauge"&&state!=="jumpgauge")return;
     holeStrokes++;
     shotStart={x:ball.x,y:ball.y};
-    var speed=1.2+ (power/100)*8.3;      /* 最大約9.5タイル/秒 */
-    ball.vx=Math.cos(aimAngle)*speed;
-    ball.vy=Math.sin(aimAngle)*speed;
-    ball.spin=SPINS[spinIdx].id;
-    ball.spinPower=power/100;
-    ball.z=groundAt(ball.x,ball.y);ball.vz=0;
-    state="roll";rollTime=0;sndShot();
+    ball.z=groundAt(ball.x,ball.y);ball.fallSnd=false;
+    if(gaugeMode==="jump"){
+      /* 転がる代わりに高く飛び上がる。ゲージはジャンプの高さ */
+      var fwd=3.2;                       /* 前への速さは一定 */
+      ball.vx=Math.cos(aimAngle)*fwd;
+      ball.vy=Math.sin(aimAngle)*fwd;
+      ball.vz=3.2+(power/100)*6.3;       /* 最大で高さ約4.3ぶん跳ぶ */
+      ball.spin="none";ball.spinPower=0;ball.jumpShot=true;
+      state="roll";rollTime=0;sndJump();
+    }else{
+      var speed=1.2+ (power/100)*8.3;    /* 最大約9.5タイル/秒 */
+      ball.vx=Math.cos(aimAngle)*speed;
+      ball.vy=Math.sin(aimAngle)*speed;
+      ball.spin=SPINS[spinIdx].id;
+      ball.spinPower=power/100;
+      ball.vz=0;ball.jumpShot=false;
+      state="roll";rollTime=0;sndShot();
+    }
   }
   function jump(){
-    if(state!=="roll")return false;
-    if(isVoid(ball.x,ball.y))return false;
-    if(ball.z>groundAt(ball.x,ball.y)+0.03)return false; /* 空中では跳べない */
-    ball.vz=5.7;sndJump();return true;
+    /* ジャンプは移動開始時だけ。1回目で高さゲージ、2回目で飛ぶ */
+    if(state==="aim"){beginGauge("jump");return true;}
+    if(state==="jumpgauge"){shoot();return true;}
+    return false;
   }
   function confirmAction(){
     if(state==="title"){startGame();return;}
-    if(state==="aim")beginGauge();
+    if(state==="aim")beginGauge("shot");
     else if(state==="gauge")shoot();
-    else if(state==="roll")jump();
     else if(state==="over")startGame();
   }
 
@@ -403,7 +414,7 @@
     state="aim";
   }
   function fallPenalty(){
-    sndFall();holeStrokes++;   /* ペナルティ+1打 */
+    ball.fallSnd=false;holeStrokes++;   /* ペナルティ+1打 */
     setMessage("落下！ +1打で打ち直し",2.4);
     ball.x=shotStart.x;ball.y=shotStart.y;ball.vx=0;ball.vy=0;
     ball.z=groundAt(ball.x,ball.y);ball.vz=0;
@@ -486,15 +497,17 @@
         ball.z=newGround;
         if(ball.vz<-1.2){sndBounce();}
         ball.vz=0;
+        if(ball.jumpShot){ball.jumpShot=false;ball.vx*=0.45;ball.vy*=0.45;}
         if(tileAt(ball.x,ball.y)==="W"){waterPenalty();return;}
       }
     }else{
       ball.z=newGround; /* 坂を登る・緩やかに下る */
     }
-    if(isVoid(ball.x,ball.y)&&ball.z<-1.35){fallPenalty();return;}
+    if(isVoid(ball.x,ball.y)&&ball.z<-0.6&&!ball.fallSnd){ball.fallSnd=true;sndFall();}
+    if(isVoid(ball.x,ball.y)&&ball.z<-7.5){fallPenalty();return;}
     airborne=ball.z>groundAt(ball.x,ball.y)+0.25;
     /* 石壁（跳んでいれば越えられる高さまで） */
-    if(ball.z<1.35)
+    if(ball.z<1.35&&ball.z>-0.8)
     for(var ty=Math.floor(ball.y-1);ty<=Math.floor(ball.y+1);ty++)
     for(var tx=Math.floor(ball.x-1);tx<=Math.floor(ball.x+1);tx++){
       if(tileAt(tx+0.5,ty+0.5)!=="#")continue;
@@ -510,7 +523,7 @@
           ball.vx*=0.72;ball.vy*=0.72;sndBounce();}
       }
     }
-    if(!airborne)obstacles().forEach(function(o){
+    if(!airborne&&ball.z>-0.8)obstacles().forEach(function(o){
       var dx=ball.x-o.x,dy=ball.y-o.y,rr=ball.r+o.r;
       var d2=dx*dx+dy*dy;
       if(d2<rr*rr&&d2>1e-6){
@@ -524,7 +537,7 @@
     });
     /* 敵キャラ：速くぶつかる／上から落ちると倒せて1打減る */
     enemies.forEach(function(e){
-      if(!e.alive)return;
+      if(!e.alive||ball.z<-0.8)return;
       var dx=ball.x-e.x,dy=ball.y-e.y,rr=ball.r+e.r;
       if(dx*dx+dy*dy<rr*rr){
         var sp=Math.hypot(ball.vx,ball.vy);
@@ -763,7 +776,7 @@
       ctx.fillText("カップ",ax,ay+28);
     }
     /* 狙い表示 */
-    if(state==="aim"||state==="gauge"){
+    if(state==="aim"||state==="gauge"||state==="jumpgauge"){
       for(var i=1;i<=7;i++){
         var d=i*0.55;
         var px=ball.x+Math.cos(aimAngle)*d,py=ball.y+Math.sin(aimAngle)*d;
@@ -773,12 +786,16 @@
       }
     }
     /* ごしゅ（影は地面、本体は高さぶん上） */
-    var shadowP=isoZ(ball.x,ball.y,isVoid(ball.x,ball.y)?ball.z-0.8:groundAt(ball.x,ball.y));
-    ctx.fillStyle=isVoid(ball.x,ball.y)?"rgba(0,0,0,.15)":"rgba(0,0,0,.35)";
-    ctx.beginPath();ctx.ellipse(shadowP[0],shadowP[1]+4,15,6,0,0,Math.PI*2);ctx.fill();
+    var falling=isVoid(ball.x,ball.y)&&ball.z<0;
+    if(!falling||ball.z>-0.6){
+      var shadowP=isoZ(ball.x,ball.y,isVoid(ball.x,ball.y)?ball.z-0.8:groundAt(ball.x,ball.y));
+      ctx.fillStyle=isVoid(ball.x,ball.y)?"rgba(0,0,0,.15)":"rgba(0,0,0,.35)";
+      ctx.beginPath();ctx.ellipse(shadowP[0],shadowP[1]+4,15,6,0,0,Math.PI*2);ctx.fill();
+    }
     var bp=isoZ(ball.x,ball.y,ball.z);
+    var ballR=falling?Math.max(7,17*(1+ball.z*0.05)):17; /* 落ちるほど小さく */
     if(state!=="holeclear"&&state!=="clear")
-      drawFrogBall(bp[0],bp[1]-14,17,state==="roll");
+      drawFrogBall(bp[0],bp[1]-14,ballR,state==="roll");
     /* HUD */
     ctx.fillStyle="rgba(0,10,60,.82)";ctx.fillRect(10,10,430,64);
     ctx.strokeStyle="#eaf6ff";ctx.lineWidth=3;ctx.strokeRect(10,10,430,64);
@@ -814,16 +831,18 @@
       dot(ball.x,ball.y,"#fff",4);
     })();
     /* パワーゲージ */
-    if(state==="gauge"||state==="aim"){
+    if(state==="gauge"||state==="jumpgauge"||state==="aim"){
       var gx=300,gw=360,gy=492;
       ctx.fillStyle="rgba(0,10,60,.85)";ctx.fillRect(gx-8,gy-26,gw+16,58);
       ctx.strokeStyle="#eaf6ff";ctx.lineWidth=3;ctx.strokeRect(gx-8,gy-26,gw+16,58);
       ctx.fillStyle="#fff";ctx.font="16px DotGothic16,sans-serif";ctx.textAlign="left";
-      ctx.fillText(state==="gauge"?"もう一度押して打つ！":"パワー",gx,gy-12);
+      ctx.fillText(state==="jumpgauge"?"ジャンプの高さ　もう一度ジャンプボタンで飛ぶ！":
+        state==="gauge"?"もう一度押して打つ！":"パワー",gx,gy-12);
       ctx.fillStyle="#333";ctx.fillRect(gx,gy,gw,18);
-      var pw=state==="gauge"?power:0;
+      var pw=(state==="gauge"||state==="jumpgauge")?power:0;
       var grad=ctx.createLinearGradient(gx,0,gx+gw,0);
-      grad.addColorStop(0,"#7ee787");grad.addColorStop(0.7,"#ffe066");grad.addColorStop(1,"#ff5a3c");
+      if(state==="jumpgauge"){grad.addColorStop(0,"#ffd968");grad.addColorStop(1,"#ff8c1a");}
+      else{grad.addColorStop(0,"#7ee787");grad.addColorStop(0.7,"#ffe066");grad.addColorStop(1,"#ff5a3c");}
       ctx.fillStyle=grad;ctx.fillRect(gx,gy,gw*pw/100,18);
       ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.strokeRect(gx,gy,gw,18);
     }
@@ -928,7 +947,7 @@
       if(keys["ArrowLeft"]||keys["KeyA"])aimAngle-=1.9*dt;
       if(keys["ArrowRight"]||keys["KeyD"])aimAngle+=1.9*dt;
     }
-    if(state==="gauge"){
+    if(state==="gauge"||state==="jumpgauge"){
       power+=powerDir*130*dt;
       if(power>=100){power=100;powerDir=-1;}
       if(power<=0){power=0;powerDir=1;}
@@ -942,7 +961,7 @@
     updateEnemies(dt,now);
     /* カメラはごしゅを追う（狙い中は少し先も見る） */
     var lookX=ball.x,lookY=ball.y;
-    if(state==="aim"||state==="gauge"){
+    if(state==="aim"||state==="gauge"||state==="jumpgauge"){
       lookX+=Math.cos(aimAngle)*2.2;lookY+=Math.sin(aimAngle)*2.2;
     }
     camera.x+=(lookX-camera.x)*Math.min(1,dt*4.5);
